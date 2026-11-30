@@ -74,22 +74,6 @@ public class ScreenshotDAOBatis implements ScreenshotDAO {
             }
             return blobContent.getImage();
         });
-                
-               
-    }
-
-    //todo: discuss if we have to remove this method
-    @Transactional
-    public Result<Long> storeImage(
-            final Long pk,
-            final String sessionUUID,
-            final InputStream in) {
-
-        return Result.tryCatch(() -> {
-            final BlobContent blobContent = new BlobContent(pk, in);
-            this.screenshotMapper.insert(blobContent);
-            return blobContent.getId();
-        });
     }
 
     @Override
