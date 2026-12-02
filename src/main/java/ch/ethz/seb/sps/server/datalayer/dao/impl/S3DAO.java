@@ -26,7 +26,10 @@ import java.io.InputStream;
 import java.security.KeyStore;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 
 @Lazy
@@ -98,7 +101,9 @@ public class S3DAO {
         );
     }
 
-    public void deleteItemBatch(final List<DeleteRequest.Object> batchItems) throws Exception{
+    public Set<Long> deleteItemBatch(final List<DeleteRequest.Object> batchItems)  {
+
+        final Set<Long> errors = new HashSet<>();
 
         final Iterable<io.minio.Result<DeleteResult.Error>> results = minioClient.removeObjects(
                 RemoveObjectsArgs
@@ -107,18 +112,21 @@ public class S3DAO {
                         .objects(batchItems)
                         .build());
 
-        // log errors
-        int errorCount = 0;
         for (io.minio.Result<DeleteResult.Error> result : results) {
-            DeleteResult.Error error = result.get();
-            log.warn("Error in deleting object {}, {}", error.objectName(), error.message());
-            errorCount++;
+            try {
+                DeleteResult.Error error = result.get();
+                log.warn("Error in deleting object {}, {}", error.objectName(), error.message());
+
+                // extract the PK from Object name to track errors
+                final String name = error.objectName();
+                String[] split = name.split(name, Constants.UNDERLINE);
+                errors.add(Long.parseLong(split[1]));
+            } catch (Exception e) {
+                log.warn("Unexpected and unhandled Error in deleting object: {}", e.getMessage());
+            }
         }
 
-        // if there are more than 10 errors, skip the deletion of the session entirely
-        if (errorCount > 10) {
-            throw new RuntimeException("Batch screenshot deletion reports more then 10 errors. Skip entire session deletion");
-        }
+        return errors;
     }
 
     private boolean isBucketExisting() throws Exception {

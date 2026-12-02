@@ -10,10 +10,8 @@ package ch.ethz.seb.sps.server.datalayer.dao.impl;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
+import java.util.stream.Collectors;
 
 import ch.ethz.seb.sps.server.datalayer.batis.mapper.ScreenshotRecordDynamicSqlSupport;
 import ch.ethz.seb.sps.server.servicelayer.SessionCipherService;
@@ -89,65 +87,40 @@ public class ScreenshotDAOBatis implements ScreenshotDAO {
 
     @Override
     @Transactional
-    public Result<List<Long>> deleteAllForSession(
+    public Set<Long> deleteAllForSession(
             final String sessionUUID,
-            final List<Long> screenShotPKs,
+            final Set<Long> screenShotPKs,
             final boolean wipe) {
 
-        return Result.tryCatch(() -> {
 
-            if (screenShotPKs == null || screenShotPKs.isEmpty()) {
-                return screenShotPKs;
-            }
+        if (screenShotPKs == null || screenShotPKs.isEmpty()) {
+            return screenShotPKs;
+        }
 
-            if (wipe) {
+        // one by one --> overwrite on wipe=true and then delete
+        return screenShotPKs
+                .stream()
+                .map(pk -> {
 
-                // one by one --> overwrite and then delete
-                final List<Long> deleted = screenShotPKs
-                        .stream()
-                        .map(pk -> {
+                    if (wipe) {
+                        try {
+                            ByteArrayInputStream byteArrayInputStream = new ByteArrayInputStream(NULL_BYTE_ARRAY);
+                            final BlobContent blobContent = new BlobContent(pk, byteArrayInputStream);
+                            this.screenshotMapper.update(blobContent);
+                        } catch (Exception e) {
+                            log.warn("Failed to overwrite Image for session: {} cause: {}", sessionUUID, e.getMessage());
+                        }
+                    }
 
-                            try {
-                                ByteArrayInputStream byteArrayInputStream = new ByteArrayInputStream(NULL_BYTE_ARRAY);
-                                final BlobContent blobContent = new BlobContent(pk, byteArrayInputStream);
-                                this.screenshotMapper.update(blobContent);
-                            } catch (Exception e) {
-                                log.warn("Failed to overwrite Image for session: {} cause: {}", sessionUUID, e.getMessage());
-                            }
+                    int i = this.screenshotRecordMapper.deleteByPrimaryKey(pk);
+                    if (i <= 0) {
+                        return null;
+                    }
 
-                            int i = this.screenshotRecordMapper.deleteByPrimaryKey(pk);
-                            if (i <= 0) {
-                                return null;
-                            }
-
-                            return pk;
-
-                        })
-                        .filter(Objects::nonNull)
-                        .toList();
-
-                if (deleted.size() < screenShotPKs.size() - 10) {
-                    throw new RuntimeException("Batch screenshot deletion reports more then 10 errors. Skip entire session deletion");
-                }
-
-                return deleted;
-
-            } else {
-
-                // assume they are encrypted anyway so just delete it
-                Integer execute = this.screenshotRecordMapper
-                        .deleteByExample()
-                        .where(ScreenshotRecordDynamicSqlSupport.id, isIn(new ArrayList<>(screenShotPKs)))
-                        .build()
-                        .execute();
-
-                if (execute == null || execute < screenShotPKs.size() - 10) {
-                    throw new RuntimeException("Batch screenshot deletion reports more then 10 errors. Skip entire session deletion");
-                }
-
-                return screenShotPKs;
-            }
-        });
+                    return pk;
+                })
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
     }
 
 }

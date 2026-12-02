@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import java.io.InputStream;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @ConditionalOnExpression("'${sps.data.store.adapter}'.equals('S3_RDBMS')")
@@ -47,34 +48,17 @@ public class ScreenshotDAOS3 implements ScreenshotDAO {
     }
 
     @Override
-    public Result<List<Long>> deleteAllForSession(
+    public Set<Long> deleteAllForSession(
             final String sessionUUID,
-            final List<Long> screenShotPKs,
+            final Set<Long> screenShotPKs,
             final boolean wipe) {
 
-        return Result.tryCatch(() -> {
-
-            // NOTE: batch deletion only works for max 1000 Objects.
-            //       if the list is longer we have to splice the request into several requests.
-            //       https://github.com/minio/minio/issues/8247
-
-            if (screenShotPKs.size() > 1000) {
-
-                for (List<Long> partition : Lists.partition(screenShotPKs, 900)) {
-                    this.s3DAO.deleteItemBatch(createItemListForDeletion(sessionUUID, partition));
-                }
-
-                return screenShotPKs;
-            } else {
-                this.s3DAO.deleteItemBatch(createItemListForDeletion(sessionUUID, screenShotPKs));
-                return screenShotPKs;
-            }
-        });
+        return this.s3DAO.deleteItemBatch(createItemListForDeletion(sessionUUID, screenShotPKs));
     }
 
     private List<DeleteRequest.Object> createItemListForDeletion(
             final String sessionId,
-            final List<Long> screenShotPKs) {
+            final Set<Long> screenShotPKs) {
 
         List<DeleteRequest.Object> objects = new LinkedList<>();
 

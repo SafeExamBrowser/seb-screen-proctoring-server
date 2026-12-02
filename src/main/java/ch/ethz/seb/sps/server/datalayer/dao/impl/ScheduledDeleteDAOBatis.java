@@ -351,8 +351,6 @@ public class ScheduledDeleteDAOBatis implements ScheduledDeleteDAO {
         );
     }
 
-
-
     private Collection<EntityKey> delete(final List<Long> ids) {
 
         if (ids == null || ids.isEmpty()) {

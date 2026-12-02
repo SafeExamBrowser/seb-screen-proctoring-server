@@ -524,9 +524,7 @@ public class SessionDAOBatis implements SessionDAO {
                         session.getUuid(),
                         session.getStoreEncryptionKey() == null);
 
-                if (entityKey != null) {
-                    result.add(entityKey);
-                }
+                result.add(entityKey);
 
             } catch (Exception e) {
                 log.error("Failed to delete session: {} cause: {}", session.getUuid(), e.getMessage());
@@ -550,25 +548,38 @@ public class SessionDAOBatis implements SessionDAO {
                 .execute();
 
         if (screenShotPKs != null && !screenShotPKs.isEmpty()) {
+
             if (log.isDebugEnabled()) {
                 log.debug("Delete all Screenshots for session {}, screenshots: {}", sessionUUID, screenShotPKs.size());
             }
 
-            this.screenshotDAO
-                    .deleteAllForSession(sessionUUID, screenShotPKs, wipe)
-                    .getOrThrow();
+            final Set<Long> allPKs = new HashSet<>(screenShotPKs);
+            final Set<Long> errorPKs = this.screenshotDAO.deleteAllForSession(sessionUUID, allPKs, wipe);
 
-            // delete all screenshot meta data
-            Integer execute = this.screenshotDataRecordMapper
-                    .deleteByExample()
-                    .where(ScreenshotDataRecordDynamicSqlSupport.id, isIn(screenShotPKs))
-                    .build()
-                    .execute();
+            if (errorPKs != null && !errorPKs.isEmpty()) {
+                log.warn("There where errors on deleting screen shots: {}", errorPKs);
+                log.info("Only delete the none erroring data and let the errored remain for try next time");
 
-            if (execute == null || execute != screenShotPKs.size()) {
-                log.warn(
-                        "Screenshot deletion size mismatch for session: {} pk size: {} execution size: {}",
-                        sessionUUID, screenShotPKs.size(), execute);
+                boolean removed = allPKs.removeAll(errorPKs);
+
+                // delete only the none erroring ones and throw an exception to skip the session deletion
+                this.screenshotDataRecordMapper
+                        .deleteByExample()
+                        .where(ScreenshotDataRecordDynamicSqlSupport.id, isIn(allPKs))
+                        .build()
+                        .execute();
+
+                if (removed) {
+                    throw new RuntimeException("There where some errors on deleting screen shots for the session: " + sessionUUID);
+                }
+
+            } else {
+                // delete all screenshot meta data
+                this.screenshotDataRecordMapper
+                        .deleteByExample()
+                        .where(ScreenshotDataRecordDynamicSqlSupport.id, isIn(allPKs))
+                        .build()
+                        .execute();
             }
         }
 
