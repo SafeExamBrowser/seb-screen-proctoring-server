@@ -3,6 +3,7 @@ package ch.ethz.seb.sps.server.servicelayer.impl;
 import ch.ethz.seb.sps.server.servicelayer.SessionCipher;
 import ch.ethz.seb.sps.server.servicelayer.SessionCipherService;
 import ch.ethz.seb.sps.server.servicelayer.SessionEncryptionException;
+import org.apache.tomcat.util.http.fileupload.IOUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
@@ -37,6 +38,7 @@ public class SessionCipherServiceImpl implements SessionCipherService {
             return new CipherInputStream(in, sessionCipher.getForEncryption());
 
         } catch (Exception e) {
+            IOUtils.closeQuietly(in);
             throw new SessionEncryptionException("Failed to get encryption cipher for session: " + sessionUUID, e);
         }
     }
@@ -53,6 +55,7 @@ public class SessionCipherServiceImpl implements SessionCipherService {
             return new CipherInputStream(in, sessionCipher.getForDecryption());
 
         } catch (Exception e) {
+            IOUtils.closeQuietly(in);
             throw new SessionEncryptionException("Failed to get decryption cipher for session: " + sessionUUID, e);
         }
     }

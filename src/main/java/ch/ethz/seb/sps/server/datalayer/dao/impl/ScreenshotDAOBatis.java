@@ -109,8 +109,15 @@ public class ScreenshotDAOBatis implements ScreenshotDAO {
                         }
                     }
 
-                    int i = this.screenshotRecordMapper.deleteByPrimaryKey(pk);
-                    if (i <= 0) {
+                    try {
+                        this.screenshotRecordMapper.deleteByPrimaryKey(pk);
+                    } catch (Exception e) {
+                        log.error(
+                                "Failed to delete screenshot for sessionUUID: {}, pk: {} cause: {}",
+                                sessionUUID,
+                                pk,
+                                e.getMessage());
+
                         return pk;
                     }
 
