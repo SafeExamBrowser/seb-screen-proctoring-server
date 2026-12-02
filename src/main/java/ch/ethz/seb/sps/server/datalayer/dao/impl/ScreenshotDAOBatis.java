@@ -114,10 +114,10 @@ public class ScreenshotDAOBatis implements ScreenshotDAO {
 
                     int i = this.screenshotRecordMapper.deleteByPrimaryKey(pk);
                     if (i <= 0) {
-                        return null;
+                        return pk;
                     }
 
-                    return pk;
+                    return null;
                 })
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
