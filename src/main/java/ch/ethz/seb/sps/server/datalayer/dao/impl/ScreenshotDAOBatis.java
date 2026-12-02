@@ -16,9 +16,11 @@ import java.util.List;
 import java.util.Objects;
 
 import ch.ethz.seb.sps.server.datalayer.batis.mapper.ScreenshotRecordDynamicSqlSupport;
+import ch.ethz.seb.sps.server.servicelayer.SessionCipherService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +43,7 @@ public class ScreenshotDAOBatis implements ScreenshotDAO {
 
     private final ScreenshotMapper screenshotMapper;
     private final ScreenshotRecordMapper screenshotRecordMapper;
+    private SessionCipherService sessionCipherService = null;
 
     private final byte[] NULL_BYTE_ARRAY;
 
@@ -56,7 +59,15 @@ public class ScreenshotDAOBatis implements ScreenshotDAO {
     }
 
     @EventListener(ServiceInitEvent.class)
-    public void init() {
+    public void init(final ServiceInitEvent event) {
+        final ApplicationContext applicationContext = event.serviceInit.getApplicationContext();
+        try {
+            sessionCipherService = applicationContext.getBean(SessionCipherService.class);
+        } catch (Exception e) {
+            log.error("Failed to initialize SessionCipherService: cause: ", e);
+            throw new RuntimeException("Failed to initialize SessionCipherService");
+        }
+
         ServiceInit.INIT_LOGGER.info("----> Screenshot FULL_RDBMS Store: initialized");
     }
 
@@ -72,7 +83,7 @@ public class ScreenshotDAOBatis implements ScreenshotDAO {
                 log.warn("No screenshot with id: {} found on session {}", pk, sessionUUID);
                 return InputStream.nullInputStream();
             }
-            return blobContent.getImage();
+            return sessionCipherService.getDecryptionStream(blobContent.getImage(), sessionUUID);
         });
     }
 

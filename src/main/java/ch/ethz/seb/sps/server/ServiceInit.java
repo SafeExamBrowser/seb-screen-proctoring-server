@@ -131,6 +131,9 @@ public class ServiceInit implements ApplicationListener<ApplicationReadyEvent> {
         INIT_LOGGER.info("----> *** Webservice Info:                                  ***");
         INIT_LOGGER.info("----> *********************************************************");
         INIT_LOGGER.info("---->");
+        INIT_LOGGER.info("----> Session Encryption is: {}",
+                this.environment.getProperty("sps.webservice.encrypt.screenshots"));
+        INIT_LOGGER.info("---->");
         INIT_LOGGER.info("----> JDBC connection pool max size: {}",
                 this.environment.getProperty("spring.datasource.hikari.maximumPoolSize"));
         INIT_LOGGER.info("----> Admin access token validity seconds: {}", this.serviceInfo.getAdminAccessTokenValSec());

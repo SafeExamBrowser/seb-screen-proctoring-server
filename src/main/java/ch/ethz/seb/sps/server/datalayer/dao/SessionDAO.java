@@ -18,6 +18,7 @@ import ch.ethz.seb.sps.domain.model.EntityKey;
 import ch.ethz.seb.sps.domain.model.FilterMap;
 import ch.ethz.seb.sps.domain.model.service.Session;
 import ch.ethz.seb.sps.domain.model.service.Session.ImageFormat;
+import ch.ethz.seb.sps.server.servicelayer.SessionCipher;
 import ch.ethz.seb.sps.utils.Result;
 
 public interface SessionDAO extends ActivatableEntityDAO<Session, Session> {
@@ -145,5 +146,12 @@ public interface SessionDAO extends ActivatableEntityDAO<Session, Session> {
 
     Result<Collection<Session>> getAllSessionWithNameLike(String searchName);
 
-    Result<EntityKey> deleteSession(String sessionUUID);
+    //Result<EntityKey> deleteSession(String sessionUUID);
+
+    /** Get a SessionCypher for session encryption/decryption if session has encryption activated, null otherwise.
+     * SessionCypher contains the sessionUUID as well a one prepared Cipher for encryption and one for decryption
+     *
+     * @param sessionUUID The session UUID
+     * @return Cipher instance to encrypt/decrypt */
+    SessionCipher getSessionCipher(String sessionUUID);
 }

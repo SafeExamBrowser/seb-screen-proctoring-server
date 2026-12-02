@@ -9,6 +9,7 @@
 package ch.ethz.seb.sps.server.datalayer.dao.impl;
 
 import ch.ethz.seb.sps.server.datalayer.dao.ScreenshotDAO;
+import ch.ethz.seb.sps.server.servicelayer.SessionCipherService;
 import ch.ethz.seb.sps.utils.Constants;
 import ch.ethz.seb.sps.utils.Result;
 import com.google.common.collect.Lists;
@@ -25,9 +26,14 @@ import java.util.List;
 public class ScreenshotDAOS3 implements ScreenshotDAO {
 
     private final S3DAO s3DAO;
+    private final SessionCipherService sessionCipherService;
 
-    public ScreenshotDAOS3(final S3DAO s3DAO) {
+    public ScreenshotDAOS3(
+            final S3DAO s3DAO,
+            final SessionCipherService sessionCipherService) {
+
         this.s3DAO = s3DAO;
+        this.sessionCipherService = sessionCipherService;
     }
 
     @Override
@@ -35,7 +41,9 @@ public class ScreenshotDAOS3 implements ScreenshotDAO {
             final Long pk,
             final String sessionUUID) {
 
-        return this.s3DAO.getItem(sessionUUID, pk);
+        return this.s3DAO
+                .getItem(sessionUUID, pk)
+                .map(in -> sessionCipherService.getDecryptionStream(in, sessionUUID));
     }
 
     @Override

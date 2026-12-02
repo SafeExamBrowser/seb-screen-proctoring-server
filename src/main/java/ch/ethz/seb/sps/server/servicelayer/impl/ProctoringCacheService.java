@@ -14,6 +14,7 @@ import ch.ethz.seb.sps.domain.model.service.Exam;
 import ch.ethz.seb.sps.domain.model.user.ServerUser;
 import ch.ethz.seb.sps.server.datalayer.batis.model.ScreenshotDataRecord;
 import ch.ethz.seb.sps.server.datalayer.dao.*;
+import ch.ethz.seb.sps.server.servicelayer.SessionCipher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.cache.annotation.CacheEvict;
@@ -46,7 +47,7 @@ public class ProctoringCacheService {
     /** Active session cache. */
     public static final String ACTIVE_SESSION_CACHE = "ACTIVE_SESSION_CACHE";
 
-    public static final String SESSION_KEY_CACHE = "SESSION_KEY_CACHE";
+    public static final String SESSION_CIPHER_CACHE = "SESSION_CIPHER_CACHE";
 
     /** Total session count cache. */
     public static final String TOTAL_SESSION_COUNT = "TOTAL_SESSION_COUNT_CACHE";
@@ -86,7 +87,7 @@ public class ProctoringCacheService {
             return null;
         } else {
             final Group group = groupResult.get();
-            if (group.terminationTime != null) {
+            if (group != null && group.terminationTime != null) {
                 log.warn("Group: {} is not active anymore. Skip caching", group.name);
                 return null;
             }
@@ -173,12 +174,20 @@ public class ProctoringCacheService {
     }
 
     @Cacheable(
-            cacheNames = SESSION_KEY_CACHE,
+            cacheNames = SESSION_CIPHER_CACHE,
             key = "#sessionUUID",
             unless = "#result == null")
-    public String getSessionEncryptKey(final String sessionUUID) {
-       // TODO
-        return null;
+    public SessionCipher getSessionCipher(final String sessionUUID) {
+        return sessionDAO.getSessionCipher(sessionUUID);
+    }
+
+    @CacheEvict(
+            cacheNames = SESSION_CIPHER_CACHE,
+            key = "#sessionUUID")
+    public void evictSessionCipher(final String sessionUUID) {
+        if (log.isTraceEnabled()) {
+            log.trace("Eviction of session cipher data from cache, sessionUUID: {}", sessionUUID);
+        }
     }
 
     @Cacheable(
@@ -187,9 +196,10 @@ public class ProctoringCacheService {
             unless = "#result == null")
     public Integer getTotalSessionCount(final String groupUUID, final Long groupId) {
         Result<Long> result = sessionDAO.allSessionCount(groupId);
-        
-        if (result.hasError()) {
-            log.warn("Failed to get total session count for group: {} cause: {}", groupId, result.getError().toString());
+
+        final Exception error = result.getError();
+        if (error != null) {
+            log.warn("Failed to get total session count for group: {} cause: {}", groupId, error.getMessage());
         }
         
         return result.map(Long::intValue).getOr(null);
@@ -207,6 +217,10 @@ public class ProctoringCacheService {
             return null;
         } else {
             Collection<ScreenshotDataRecord> screenshotDataRecords = result.get();
+            if (screenshotDataRecords == null) {
+                log.warn("Failed to get screenshotDataRecords for session: {}", sessionUUID);
+                return null;
+            }
             if (log.isDebugEnabled()) {
                 log.debug("Got SessionScreenshotCacheData for session: {} with {} entries", sessionUUID, screenshotDataRecords.size());
             }

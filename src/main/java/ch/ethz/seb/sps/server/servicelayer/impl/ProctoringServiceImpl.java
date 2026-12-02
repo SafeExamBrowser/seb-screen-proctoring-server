@@ -420,7 +420,7 @@ public class ProctoringServiceImpl implements ProctoringService {
         if (fully) {
             sessionDAO
                     .allSessionUUIDsByGroupId(groupDAO.modelIdToPK(groupUUID))
-                    .onSuccess( all -> all.forEach(this.proctoringCacheService::evictSession));
+                    .onSuccess( all -> all.forEach(this::evictSessionAndCipherCache));
         }
         this.proctoringCacheService.evictActiveGroup(groupUUID);
     }
@@ -736,6 +736,11 @@ public class ProctoringServiceImpl implements ProctoringService {
                 throw new NoResourceFoundException(EntityType.SCREENSHOT_DATA, sessionUUID);
             }
         }
+    }
+
+    private void evictSessionAndCipherCache(final String sessionUUID) {
+        proctoringCacheService.evictSession(sessionUUID);
+        proctoringCacheService.evictSessionCipher(sessionUUID);
     }
 
 }

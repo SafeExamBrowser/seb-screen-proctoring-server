@@ -16,6 +16,7 @@ import ch.ethz.seb.sps.server.datalayer.batis.mapper.ScreenshotDataRecordMapper;
 import ch.ethz.seb.sps.server.datalayer.dao.impl.S3DAO;
 import ch.ethz.seb.sps.server.servicelayer.LiveProctoringCacheService;
 import ch.ethz.seb.sps.server.servicelayer.ScreenshotStoreService;
+import ch.ethz.seb.sps.server.servicelayer.SessionCipherService;
 import ch.ethz.seb.sps.server.servicelayer.SessionServiceHealthControl;
 import ch.ethz.seb.sps.utils.Constants;
 import ch.ethz.seb.sps.utils.Utils;
@@ -64,6 +65,7 @@ public class ScreenshotStore_S3 implements ScreenshotStoreService{
     private final boolean batchStore;
     private final long batchInterval;
     private final S3DAO s3DAO;
+    private final SessionCipherService sessionCipherService;
 
     private SqlSessionTemplate sqlSessionTemplate;
     private ScreenshotDataRecordMapper screenshotDataRecordMapper;
@@ -75,6 +77,7 @@ public class ScreenshotStore_S3 implements ScreenshotStoreService{
             final PlatformTransactionManager transactionManager,
             final LiveProctoringCacheService liveProctoringCacheService,
             final S3DAO s3DAO,
+            final SessionCipherService sessionCipherService,
             @Qualifier(value = ServiceConfig.SCREENSHOT_STORE_API_EXECUTOR) final TaskScheduler taskScheduler,
             @Value("${sps.data.store.batch.interval:1000}") final long batchInterval,
             @Value("${sps.s3.store.batch:true}") final boolean batchStore) {
@@ -82,6 +85,7 @@ public class ScreenshotStore_S3 implements ScreenshotStoreService{
         this.sqlSessionFactory = sqlSessionFactory;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.liveProctoringCacheService = liveProctoringCacheService;
+        this.sessionCipherService = sessionCipherService;
         this.transactionTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.taskScheduler = taskScheduler;
         this.batchStore = batchStore;
@@ -147,12 +151,14 @@ public class ScreenshotStore_S3 implements ScreenshotStoreService{
             final InputStream in) {
 
         try {
+
+            final InputStream inputStream = sessionCipherService.getEncryptionStream(in, sessionUUID);
             this.screenshotDataQueue.add(new ScreenshotQueueData(
                     sessionUUID,
                     timestamp,
                     imageFormat,
                     metadata,
-                    IOUtils.toByteArray(in)));
+                    IOUtils.toByteArray(inputStream)));
 
         } catch (final Exception e) {
             log.warn("Failed to get screenshot from InputStream for session: {} err: {}", sessionUUID, e.getMessage());

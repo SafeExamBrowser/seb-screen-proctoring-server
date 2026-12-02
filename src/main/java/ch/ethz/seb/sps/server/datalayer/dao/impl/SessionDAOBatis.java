@@ -22,6 +22,7 @@ import java.util.stream.Collectors;
 import ch.ethz.seb.sps.server.datalayer.batis.custommappers.SearchSessionMapper;
 import ch.ethz.seb.sps.server.datalayer.batis.mapper.*;
 import ch.ethz.seb.sps.server.datalayer.dao.*;
+import ch.ethz.seb.sps.server.servicelayer.SessionCipher;
 import ch.ethz.seb.sps.utils.Cryptor;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -71,7 +72,7 @@ public class SessionDAOBatis implements SessionDAO {
             final ScreenshotDataRecordMapper screenshotDataRecordMapper,
             final ScreenshotDAO screenshotDAO, 
             final Cryptor cryptor,
-            @Value("${sps.webservice.encrypt.screenshots:true}") final Boolean encryptScreenshots) {
+            @Value("${sps.webservice.encrypt.screenshots}") final Boolean encryptScreenshots) {
 
         this.searchSessionMapper = searchSessionMapper;
         this.sessionRecordMapper = sessionRecordMapper;
@@ -488,21 +489,23 @@ public class SessionDAOBatis implements SessionDAO {
     }
 
     @Override
-    @Transactional
-    public Result<EntityKey> deleteSession(final String sessionUUID) {
-        return recordByUUID(sessionUUID)
-                .map( session -> {
+    @Transactional(readOnly = true)
+    public SessionCipher getSessionCipher(final String sessionUUID) {
+        try {
 
-                        final EntityKey entityKey = deleteOneSession(
-                                sessionUUID,
-                                session.getStoreEncryptionKey() == null);
+            final SessionRecord record = recordByUUID(sessionUUID).getOrThrow();
+            final String storeEncryptionKey = record.getStoreEncryptionKey();
+            if (storeEncryptionKey == null) {
+                return null;
+            }
 
-                        if (entityKey == null) {
-                            throw new RuntimeException("Failed to secure delete session: "+ sessionUUID);
-                        }
+            final CharSequence plainKey = cryptor.decrypt(storeEncryptionKey).getOrThrow();
+            return new SessionCipher(sessionUUID, plainKey);
 
-                        return entityKey;
-                });
+        } catch (Exception e) {
+            log.error("Failed to get Cipher for session: {} cause: {}", sessionUUID, e.getMessage());
+            return null;
+        }
     }
 
     private Collection<EntityKey> deleteAll(final List<Long> pks) {

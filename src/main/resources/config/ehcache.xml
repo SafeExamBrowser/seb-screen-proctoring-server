@@ -47,9 +47,9 @@
         </resources>
     </cache>
 
-    <cache alias="SESSION_KEY_CACHE">
+    <cache alias="SESSION_CIPHER_CACHE">
         <key-type>java.lang.String</key-type>
-        <value-type>java.lang.String</value-type>
+        <value-type>ch.ethz.seb.sps.server.servicelayer.SessionCipher</value-type>
         <expiry>
             <ttl unit="hours">12</ttl>
         </expiry>
