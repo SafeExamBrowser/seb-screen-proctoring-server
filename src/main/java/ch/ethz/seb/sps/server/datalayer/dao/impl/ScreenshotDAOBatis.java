@@ -13,7 +13,6 @@ import java.io.InputStream;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import ch.ethz.seb.sps.server.datalayer.batis.mapper.ScreenshotRecordDynamicSqlSupport;
 import ch.ethz.seb.sps.server.servicelayer.SessionCipherService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,8 +29,6 @@ import ch.ethz.seb.sps.server.datalayer.batis.custommappers.ScreenshotMapper.Blo
 import ch.ethz.seb.sps.server.datalayer.batis.mapper.ScreenshotRecordMapper;
 import ch.ethz.seb.sps.server.datalayer.dao.ScreenshotDAO;
 import ch.ethz.seb.sps.utils.Result;
-
-import static org.mybatis.dynamic.sql.SqlBuilder.isIn;
 
 @Service
 @ConditionalOnExpression("'${sps.data.store.adapter}'.equals('FULL_RDBMS')")

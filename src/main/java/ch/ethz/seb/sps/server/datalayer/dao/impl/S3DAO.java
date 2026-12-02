@@ -119,7 +119,7 @@ public class S3DAO {
 
                 // extract the PK from Object name to track errors
                 final String name = error.objectName();
-                String[] split = name.split(name, Constants.UNDERLINE);
+                String[] split =  StringUtils.split(name, Constants.UNDERLINE);
                 errors.add(Long.parseLong(split[1]));
             } catch (Exception e) {
                 log.warn("Unexpected and unhandled Error in deleting object: {}", e.getMessage());

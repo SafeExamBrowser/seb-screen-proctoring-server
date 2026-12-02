@@ -154,7 +154,7 @@ public class ScheduledDeleteTask {
 
                 // then delete the exam
                 log.info("**** -> delete Exam: {}", info.examUUID());
-                examDAO.delete(info.examUUID()).getOrThrow();
+                examDAO.scheduledDelete(info.examUUID());
 
                 // mark as FINISHED no error
                 scheduledDeleteDAO.endSingleDeletion(info.id(), null);
@@ -176,7 +176,7 @@ public class ScheduledDeleteTask {
 
         // first delete all sessions of the group
         Collection<String> sessionsIdsOfGroup = sessionDAO
-                .allLiveSessionUUIDsByGroupId(group.id)
+                .allSessionUUIDsByGroupId(group.id)
                 .getOrThrow();
 
         // delete sessions one by one
@@ -184,12 +184,13 @@ public class ScheduledDeleteTask {
             log.debug("********** DEBUG ScheduledDelete --> delete Sessions: {} of group: {}", sessionsIdsOfGroup, group);
         }
 
-        sessionsIdsOfGroup.forEach(sessionDAO::delete);
+        sessionsIdsOfGroup.forEach(sessionDAO::scheduledDelete);
 
         // finally delete the group
         if (log.isDebugEnabled()) {
             log.debug("********** DEBUG ScheduledDelete --> delete Group: {}", group);
         }
-        groupDAO.delete(group.getModelId()).getOrThrow();
+
+        groupDAO.scheduledDelete(group.getModelId());
     }
 }

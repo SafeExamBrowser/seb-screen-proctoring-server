@@ -139,7 +139,6 @@ public interface EntityDAO<T extends Entity, M extends ModelIdAware> {
      *         reported exception on error case */
     Result<T> save(T data);
 
-    @Transactional
     default Result<Collection<EntityKey>> delete(final String modelId) {
         return delete(new HashSet<>(List.of(new EntityKey(modelId, this.entityType()))));
     }

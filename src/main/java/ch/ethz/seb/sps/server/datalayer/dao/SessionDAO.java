@@ -9,17 +9,16 @@
 package ch.ethz.seb.sps.server.datalayer.dao;
 
 import java.sql.Date;
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 import ch.ethz.seb.sps.domain.model.EntityKey;
+import ch.ethz.seb.sps.domain.model.EntityType;
 import ch.ethz.seb.sps.domain.model.FilterMap;
 import ch.ethz.seb.sps.domain.model.service.Session;
 import ch.ethz.seb.sps.domain.model.service.Session.ImageFormat;
 import ch.ethz.seb.sps.server.servicelayer.SessionCipher;
 import ch.ethz.seb.sps.utils.Result;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface SessionDAO extends ActivatableEntityDAO<Session, Session> {
 
@@ -79,12 +78,6 @@ public interface SessionDAO extends ActivatableEntityDAO<Session, Session> {
      * @param groupPK The group id (PK)
      * @return Result refer to a collection of EntityKey of all sessions that has been closed, or to an error when happened*/
     Result<Collection<EntityKey>> closeAllSessionsForGroup(Long groupPK);
-
-    /** Deletes all Session for a given list of groups
-     * 
-     * @param groupPKs List of group PKs to delete all sessions for
-     * @return Result refer to a collection of EntityKey of all deleted session, or to an error when happened*/
-    Result<Collection<EntityKey>> deleteAllForGroups(final List<Long> groupPKs);
 
     /** Get the number of screenshots for a given session filtered by screenshot metadata.
      * Filter criteria are of type API.ScreenshotMetadataType and are AND combined.
@@ -146,7 +139,6 @@ public interface SessionDAO extends ActivatableEntityDAO<Session, Session> {
 
     Result<Collection<Session>> getAllSessionWithNameLike(String searchName);
 
-    //Result<EntityKey> deleteSession(String sessionUUID);
 
     /** Get a SessionCypher for session encryption/decryption if session has encryption activated, null otherwise.
      * SessionCypher contains the sessionUUID as well a one prepared Cipher for encryption and one for decryption
@@ -154,4 +146,20 @@ public interface SessionDAO extends ActivatableEntityDAO<Session, Session> {
      * @param sessionUUID The session UUID
      * @return Cipher instance to encrypt/decrypt */
     SessionCipher getSessionCipher(String sessionUUID) throws Exception;
+
+    void scheduledDelete(String sessionUUID);
+
+    @Override
+    @Transactional
+    default Result<Collection<EntityKey>> delete(final String modelId) {
+        return Result.tryCatch(() -> {
+            scheduledDelete(modelId);
+            return Collections.singletonList(new EntityKey(modelId, EntityType.SESSION));
+        });
+    }
+
+    @Override
+    default Result<Collection<EntityKey>> delete(final Set<EntityKey> all) {
+        return Result.ofRuntimeError("Direct mass deletion is unsupported for Sessions!");
+    }
 }

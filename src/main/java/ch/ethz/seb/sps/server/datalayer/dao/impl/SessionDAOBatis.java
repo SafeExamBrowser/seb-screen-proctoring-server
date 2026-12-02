@@ -19,7 +19,6 @@ import java.sql.Date;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import ch.ethz.seb.sps.domain.model.service.Exam;
 import ch.ethz.seb.sps.server.datalayer.batis.custommappers.SearchSessionMapper;
 import ch.ethz.seb.sps.server.datalayer.batis.mapper.*;
 import ch.ethz.seb.sps.server.datalayer.dao.*;
@@ -469,27 +468,6 @@ public class SessionDAOBatis implements SessionDAO {
     }
 
     @Override
-    @Transactional
-    public Result<Collection<EntityKey>> delete(final Set<EntityKey> all) {
-        return Result.tryCatch(() -> extractListOfPKs(all))
-                .map(this::deleteAll);
-    }
-
-    @Override
-    @Transactional
-    public Result<Collection<EntityKey>> deleteAllForGroups(final List<Long> groupPKs) {
-        if (groupPKs == null || groupPKs.isEmpty()) {
-            return Result.of(Collections.emptyList());
-        }
-        
-        return Result.tryCatch(() -> this.sessionRecordMapper.selectIdsByExample()
-                .where(SessionRecordDynamicSqlSupport.groupId, isIn(groupPKs))
-                .build()
-                .execute())
-                .map(this::deleteAll);
-    }
-
-    @Override
     @Transactional(readOnly = true)
     public SessionCipher getSessionCipher(final String sessionUUID) throws Exception {
 
@@ -503,42 +481,18 @@ public class SessionDAOBatis implements SessionDAO {
         return new SessionCipher(sessionUUID, plainKey);
     }
 
-    private Collection<EntityKey> deleteAll(final List<Long> pks) {
-        if (pks == null || pks.isEmpty()) {
-            return Collections.emptyList();
+
+
+    @Override
+    public void scheduledDelete(final String sessionUUID) {
+
+        final Long pk = modelIdToPK(sessionUUID);
+        final SessionRecord session = recordByPK(pk).getOr(null);
+
+        if (session == null) {
+            log.warn("No session found for deletion: {}", sessionUUID);
+            return;
         }
-
-        final List<SessionRecord> sessions = this.sessionRecordMapper
-                .selectByExample()
-                .where(SessionRecordDynamicSqlSupport.id, isIn(pks))
-                .build()
-                .execute();
-
-        final List<EntityKey> result = new ArrayList<>();
-
-        // delete session data for each session
-        sessions.forEach(session -> {
-            try {
-
-                final EntityKey entityKey = this.deleteOneSession(
-                        session.getUuid(),
-                        session.getStoreEncryptionKey() == null);
-
-                result.add(entityKey);
-
-            } catch (Exception e) {
-                log.error("Failed to delete session: {} cause: {}", session.getUuid(), e.getMessage());
-            }
-        });
-
-        return result;
-    }
-
-    private EntityKey deleteOneSession(
-            final String sessionUUID,
-            final boolean wipe) {
-
-        final Long sessionPK = pkByUUID(sessionUUID).getOrThrow();
 
         // get all screenshot record ids for the session
         final List<Long> screenShotPKs = this.screenshotDataRecordMapper
@@ -554,23 +508,28 @@ public class SessionDAOBatis implements SessionDAO {
             }
 
             final Set<Long> allPKs = new HashSet<>(screenShotPKs);
-            final Set<Long> errorPKs = this.screenshotDAO.deleteAllForSession(sessionUUID, allPKs, wipe);
+            final Set<Long> errorPKs = this.screenshotDAO.deleteAllForSession(
+                    sessionUUID,
+                    allPKs,
+                    session.getStoreEncryptionKey() == null);
 
             if (errorPKs != null && !errorPKs.isEmpty()) {
                 log.warn("There where errors on deleting screen shots: {}", errorPKs);
                 log.info("Only delete the none erroring data and let the errored remain for try next time");
 
-                boolean removed = allPKs.removeAll(errorPKs);
+                final boolean removed = allPKs.removeAll(errorPKs);
+                if (!allPKs.isEmpty()) {
 
-                // delete only the none erroring ones and throw an exception to skip the session deletion
-                this.screenshotDataRecordMapper
-                        .deleteByExample()
-                        .where(ScreenshotDataRecordDynamicSqlSupport.id, isIn(allPKs))
-                        .build()
-                        .execute();
+                    // delete only the none erroring ones and throw an exception to skip the session deletion
+                    this.screenshotDataRecordMapper
+                            .deleteByExample()
+                            .where(ScreenshotDataRecordDynamicSqlSupport.id, isIn(allPKs))
+                            .build()
+                            .execute();
 
-                if (removed) {
-                    throw new RuntimeException("There where some errors on deleting screen shots for the session: " + sessionUUID);
+                    if (removed) {
+                        throw new RuntimeException("There where some errors on deleting screen shots for the session: " + sessionUUID);
+                    }
                 }
 
             } else {
@@ -596,17 +555,16 @@ public class SessionDAOBatis implements SessionDAO {
                     .set(creationTime).equalTo(0L)
                     .set(encryptionKey).equalTo(OVERWRITE)
                     .set(storeEncryptionKey).equalTo(OVERWRITE)
-                    .where(id, isEqualTo(sessionPK))
+                    .where(id, isEqualTo(pk))
                     .build()
                     .execute();
         } catch (Exception e) {
             log.warn("Failed to overwrite session data for session: {} cause: {}", sessionUUID, e.getMessage());
         }
 
-        sessionRecordMapper.deleteByPrimaryKey(sessionPK);
+        sessionRecordMapper.deleteByPrimaryKey(pk);
 
         log.info("Successfully and securely delete user session data: {}", sessionUUID);
-        return new EntityKey(sessionUUID, EntityType.SESSION);
     }
 
     @Override
