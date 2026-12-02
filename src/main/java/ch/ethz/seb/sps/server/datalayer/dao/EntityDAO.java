@@ -27,6 +27,7 @@ import ch.ethz.seb.sps.domain.model.EntityType;
 import ch.ethz.seb.sps.domain.model.FilterMap;
 import ch.ethz.seb.sps.domain.model.ModelIdAware;
 import ch.ethz.seb.sps.utils.Result;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Defines generic interface for all Entity based Data Access Objects
  *
@@ -138,6 +139,7 @@ public interface EntityDAO<T extends Entity, M extends ModelIdAware> {
      *         reported exception on error case */
     Result<T> save(T data);
 
+    @Transactional
     default Result<Collection<EntityKey>> delete(final String modelId) {
         return delete(new HashSet<>(List.of(new EntityKey(modelId, this.entityType()))));
     }

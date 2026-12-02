@@ -559,6 +559,10 @@ public class SessionDAOBatis implements SessionDAO {
             return null;
         }
 
+        this.screenshotDAO
+                .deleteAllForSession(sessionUUID, screenShotPKs, wipe)
+                .getOrThrow();
+
         // delete all screenshot meta data
         Integer execute = this.screenshotDataRecordMapper
                 .deleteByExample()
@@ -575,10 +579,6 @@ public class SessionDAOBatis implements SessionDAO {
         if (log.isDebugEnabled()) {
             log.debug("Delete all Screenshots for session {}, screenshots: {}", sessionUUID, screenShotPKs.size());
         }
-
-        this.screenshotDAO
-                .deleteAllForSession(sessionUUID, screenShotPKs, wipe)
-                .getOrThrow();
 
         // overwrite the session row before deletion
         try {
