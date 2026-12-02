@@ -554,30 +554,27 @@ public class SessionDAOBatis implements SessionDAO {
                 .build()
                 .execute();
 
-        if (screenShotPKs == null || screenShotPKs.isEmpty()) {
-            log.info("No session data found for deletion for session: {}", sessionUUID);
-            return null;
-        }
+        if (screenShotPKs != null && !screenShotPKs.isEmpty()) {
+            if (log.isDebugEnabled()) {
+                log.debug("Delete all Screenshots for session {}, screenshots: {}", sessionUUID, screenShotPKs.size());
+            }
 
-        this.screenshotDAO
-                .deleteAllForSession(sessionUUID, screenShotPKs, wipe)
-                .getOrThrow();
+            this.screenshotDAO
+                    .deleteAllForSession(sessionUUID, screenShotPKs, wipe)
+                    .getOrThrow();
 
-        // delete all screenshot meta data
-        Integer execute = this.screenshotDataRecordMapper
-                .deleteByExample()
-                .where(ScreenshotDataRecordDynamicSqlSupport.id, isIn(screenShotPKs))
-                .build()
-                .execute();
+            // delete all screenshot meta data
+            Integer execute = this.screenshotDataRecordMapper
+                    .deleteByExample()
+                    .where(ScreenshotDataRecordDynamicSqlSupport.id, isIn(screenShotPKs))
+                    .build()
+                    .execute();
 
-        if (execute == null || execute != screenShotPKs.size()) {
-            log.warn(
-                    "Screenshot deletion size mismatch for session: {} pk size: {} execution size: {}",
-                    sessionUUID, screenShotPKs.size(), execute);
-        }
-
-        if (log.isDebugEnabled()) {
-            log.debug("Delete all Screenshots for session {}, screenshots: {}", sessionUUID, screenShotPKs.size());
+            if (execute == null || execute != screenShotPKs.size()) {
+                log.warn(
+                        "Screenshot deletion size mismatch for session: {} pk size: {} execution size: {}",
+                        sessionUUID, screenShotPKs.size(), execute);
+            }
         }
 
         // overwrite the session row before deletion
