@@ -163,9 +163,9 @@ public class ScreenshotStore_FullRDBMS implements ScreenshotStoreService {
                     IOUtils.toByteArray(inputStream)));
 
         } catch (final Exception e) {
-            String message = e.getMessage();
+            final String message = e.getMessage();
             if (message != null && message.contains("Connection reset")) {
-                log.warn("Failed to get screenshot from InputStream for session: {} err: {}", sessionUUID, e.getMessage());
+                log.warn("Failed to get screenshot from InputStream for session: {} err: {}", sessionUUID, message);
             } else {
                 log.error("Failed to get screenshot from InputStream for session: {}", sessionUUID, e);
             }

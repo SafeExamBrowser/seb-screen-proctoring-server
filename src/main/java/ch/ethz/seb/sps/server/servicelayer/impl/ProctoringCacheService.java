@@ -177,7 +177,7 @@ public class ProctoringCacheService {
             cacheNames = SESSION_CIPHER_CACHE,
             key = "#sessionUUID",
             unless = "#result == null")
-    public SessionCipher getSessionCipher(final String sessionUUID) {
+    public SessionCipher getSessionCipher(final String sessionUUID) throws Exception {
         return sessionDAO.getSessionCipher(sessionUUID);
     }
 

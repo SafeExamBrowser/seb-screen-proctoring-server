@@ -19,6 +19,7 @@ import java.sql.Date;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import ch.ethz.seb.sps.domain.model.service.Exam;
 import ch.ethz.seb.sps.server.datalayer.batis.custommappers.SearchSessionMapper;
 import ch.ethz.seb.sps.server.datalayer.batis.mapper.*;
 import ch.ethz.seb.sps.server.datalayer.dao.*;
@@ -490,22 +491,16 @@ public class SessionDAOBatis implements SessionDAO {
 
     @Override
     @Transactional(readOnly = true)
-    public SessionCipher getSessionCipher(final String sessionUUID) {
-        try {
+    public SessionCipher getSessionCipher(final String sessionUUID) throws Exception {
 
-            final SessionRecord record = recordByUUID(sessionUUID).getOrThrow();
-            final String storeEncryptionKey = record.getStoreEncryptionKey();
-            if (storeEncryptionKey == null) {
-                return null;
-            }
-
-            final CharSequence plainKey = cryptor.decrypt(storeEncryptionKey).getOrThrow();
-            return new SessionCipher(sessionUUID, plainKey);
-
-        } catch (Exception e) {
-            log.error("Failed to get Cipher for session: {} cause: {}", sessionUUID, e.getMessage());
+        final SessionRecord record = recordByUUID(sessionUUID).getOrThrow();
+        final String storeEncryptionKey = record.getStoreEncryptionKey();
+        if (storeEncryptionKey == null) {
             return null;
         }
+
+        final CharSequence plainKey = cryptor.decrypt(storeEncryptionKey).getOrThrow();
+        return new SessionCipher(sessionUUID, plainKey);
     }
 
     private Collection<EntityKey> deleteAll(final List<Long> pks) {

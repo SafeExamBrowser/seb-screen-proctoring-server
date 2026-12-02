@@ -153,5 +153,5 @@ public interface SessionDAO extends ActivatableEntityDAO<Session, Session> {
      *
      * @param sessionUUID The session UUID
      * @return Cipher instance to encrypt/decrypt */
-    SessionCipher getSessionCipher(String sessionUUID);
+    SessionCipher getSessionCipher(String sessionUUID) throws Exception;
 }

@@ -161,7 +161,12 @@ public class ScreenshotStore_S3 implements ScreenshotStoreService{
                     IOUtils.toByteArray(inputStream)));
 
         } catch (final Exception e) {
-            log.warn("Failed to get screenshot from InputStream for session: {} err: {}", sessionUUID, e.getMessage());
+            final String message = e.getMessage();
+            if (message != null && message.contains("Connection reset")) {
+                log.warn("Failed to get screenshot from InputStream for session: {} err: {}", sessionUUID, message);
+            } else {
+                log.error("Failed to get screenshot from InputStream for session: {}", sessionUUID, e);
+            }
         }
     }
 
