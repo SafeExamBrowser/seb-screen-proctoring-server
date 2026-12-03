@@ -544,7 +544,7 @@ public class ExamDAOBatis implements ExamDAO, OwnedEntityDAO {
     @Transactional
     public void scheduledDelete(final String examUUID) {
 
-        final Long pk = pkByUUID(examUUID).getOrThrow();
+        final Long pk = modelIdToPK(examUUID);
 
         // delete all additional attributes
         this.additionalAttributesDAO.deleteAll(EntityType.EXAM, pk);

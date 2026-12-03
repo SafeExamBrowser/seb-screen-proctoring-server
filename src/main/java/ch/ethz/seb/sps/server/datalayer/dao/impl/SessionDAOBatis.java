@@ -517,22 +517,21 @@ public class SessionDAOBatis implements SessionDAO {
 
                 final boolean removed = allPKs.removeAll(errorPKs);
                 if (!allPKs.isEmpty()) {
-
                     // delete only the none erroring ones and throw an exception to skip the session deletion
                     this.screenshotDataRecordMapper
                             .deleteByExample()
                             .where(ScreenshotDataRecordDynamicSqlSupport.id, isIn(allPKs))
                             .build()
                             .execute();
+                }
 
-                    // indicate the error to the caller and stop processing the session deletion
-                    // in this, hopefully very rare case the session will remain and so also the group and the exam
-                    // in SPS. This will end up in a deleted SEB Server exam but not dangling SPS Exam just like
-                    // it happens when an Exam is manually deleted on SEB Server that already has sessions.
-                    // The remaining data will be covered on the next scheduled deletion
-                    if (removed) {
-                        throw new RuntimeException("There where some errors on deleting screen shots for the session: " + sessionUUID);
-                    }
+                // indicates the error to the caller and stop processing the session deletion
+                // in this, hopefully very rare case the session will remain and so also the group and the exam
+                // in SPS. This will end up in a deleted SEB Server exam but not dangling SPS Exam just like
+                // it happens when an Exam is manually deleted on SEB Server that already has sessions.
+                // The remaining data will be covered on the next scheduled deletion
+                if (removed) {
+                    throw new RuntimeException("There where some errors on deleting screen shots for the session: " + sessionUUID);
                 }
 
             } else {

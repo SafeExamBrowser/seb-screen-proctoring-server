@@ -540,7 +540,7 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
     @Transactional
     public void scheduledDelete(final String groupUUID) {
 
-        final Long pk = pkByUUID(groupUUID).getOrThrow();
+        final Long pk = modelIdToPK(groupUUID);
 
         // delete all involved entity privileges
         entityPrivilegeDAO
@@ -661,7 +661,7 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
                 throw new NoResourceFoundException(EntityType.SEB_GROUP, uuid);
             }
 
-            return execute.get(0);
+            return execute.getFirst();
         });
     }
 

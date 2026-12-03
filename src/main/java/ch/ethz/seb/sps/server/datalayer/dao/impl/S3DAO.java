@@ -131,7 +131,8 @@ public class S3DAO {
                 }
 
             } catch (Exception e) {
-                log.warn("Unexpected and unhandled Error in deleting object: {}", e.getMessage());
+                log.warn("Unexpected overall Error in deleting object on S3. Skip deletion for all objects. Cause: {}", e.getMessage());
+                return new HashSet<>(objectMap.values());
             }
         }
 
