@@ -38,5 +38,16 @@ public interface ExamDAO extends ActivatableEntityDAO<Exam, Exam> {
      * @param supporter Collection of supporter ids to update
      * @return true when an update happened, false if not */
     boolean updateInstitution(String examUUID, Long institutionId, Collection<String> supporter);
+
+    @Override
+    default Result<Collection<EntityKey>> delete(Set<EntityKey> all) {
+        return Result.ofRuntimeError("Direct mass deletion is unsupported for Exams!");
+    }
+
+    /** This only deletes the exam and its dependencies but not the related groups and sessions.
+     *  Make sure the groups and sessions has been deleted before calling this. Otherwise, it will throw
+     *  an SQL exception due to constraint validation
+     * @param groupUUID The uuid of the group to delete */
+    void scheduledDelete(String examUUID);
 }
 

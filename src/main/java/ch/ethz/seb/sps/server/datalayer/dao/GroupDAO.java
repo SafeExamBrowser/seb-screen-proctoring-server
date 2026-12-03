@@ -10,6 +10,7 @@ package ch.ethz.seb.sps.server.datalayer.dao;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 import ch.ethz.seb.sps.domain.model.EntityKey;
 import ch.ethz.seb.sps.domain.model.FilterMap;
@@ -41,8 +42,6 @@ public interface GroupDAO extends ActivatableEntityDAO<Group, Group> {
 
     Result<Collection<EntityKey>> applyActivationForAllOfExam(Long examId, boolean activation);
 
-    Result<Collection<EntityKey>> deleteAllForExams(List<Long> examPKs);
-
     Result<Collection<Long>> allIdsForExamsIds(Collection<Long> examPKs);
 
     Result<Collection<String>> markGroupsForUpdate(Long examId);
@@ -52,4 +51,15 @@ public interface GroupDAO extends ActivatableEntityDAO<Group, Group> {
     Result<Collection<String>> activeGroupUUIDs();
 
     Result<Collection<Long>> getGroupIdsForExam(Long examId);
+
+    @Override
+    default Result<Collection<EntityKey>> delete(Set<EntityKey> all) {
+        return Result.ofRuntimeError("Direct mass deletion is unsupported for Groups!");
+    }
+
+    /** This only deletes the group and its dependencies but not the related sessions.
+     *  Make sure the sessions has been deleted before calling this. Otherwise, it will throw
+     *  an SQL exception due to constraint validation
+     * @param groupUUID The uuid of the group to delete */
+    void scheduledDelete(String groupUUID);
 }

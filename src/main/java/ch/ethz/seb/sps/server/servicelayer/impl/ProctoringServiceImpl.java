@@ -247,29 +247,6 @@ public class ProctoringServiceImpl implements ProctoringService {
     }
 
     @Override
-    public void streamScreenshot(
-            final Long screenshotId,
-            final String sessionUUID,
-            final OutputStream out) {
-
-        try {
-
-            final InputStream screenshotIn = this.screenshotDAO
-                    .getImage(screenshotId, sessionUUID)
-                    .getOrThrow();
-
-            IOUtils.copy(screenshotIn, out);
-            IOUtils.closeQuietly(screenshotIn);
-        } catch (final Exception e) {
-            if (e instanceof RuntimeException) {
-                throw (RuntimeException) e;
-            } else {
-                throw new RuntimeException(e);
-            }
-        } 
-    }
-
-    @Override
     public Result<List<Date>> queryMatchingDaysForSessionSearch(final FilterMap filterMap) {
         return this.sessionDAO
                 .queryMatchingDaysForSessionSearch(filterMap)
@@ -420,7 +397,7 @@ public class ProctoringServiceImpl implements ProctoringService {
         if (fully) {
             sessionDAO
                     .allSessionUUIDsByGroupId(groupDAO.modelIdToPK(groupUUID))
-                    .onSuccess( all -> all.forEach(this.proctoringCacheService::evictSession));
+                    .onSuccess( all -> all.forEach(this::evictSessionAndCipherCache));
         }
         this.proctoringCacheService.evictActiveGroup(groupUUID);
     }
@@ -456,7 +433,7 @@ public class ProctoringServiceImpl implements ProctoringService {
                 return;
             }
 
-            screenshotIn =  this.screenshotDAO
+            screenshotIn = this.screenshotDAO
                     .getImage(latestSSDataId, sessionUUID)
                     .getOrThrow();
 
@@ -736,6 +713,11 @@ public class ProctoringServiceImpl implements ProctoringService {
                 throw new NoResourceFoundException(EntityType.SCREENSHOT_DATA, sessionUUID);
             }
         }
+    }
+
+    private void evictSessionAndCipherCache(final String sessionUUID) {
+        proctoringCacheService.evictSession(sessionUUID);
+        proctoringCacheService.evictSessionCipher(sessionUUID);
     }
 
 }
