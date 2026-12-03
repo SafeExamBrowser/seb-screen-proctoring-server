@@ -488,7 +488,7 @@ public class SessionDAOBatis implements SessionDAO {
         final SessionRecord session = recordByPK(pk).getOr(null);
 
         if (session == null) {
-            log.warn("No session found for deletion: {}", sessionUUID);
+            log.info("No session found for deletion: {}", sessionUUID);
             return;
         }
 

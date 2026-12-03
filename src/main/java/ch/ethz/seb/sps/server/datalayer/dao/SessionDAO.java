@@ -147,8 +147,19 @@ public interface SessionDAO extends ActivatableEntityDAO<Session, Session> {
      * @return Cipher instance to encrypt/decrypt */
     SessionCipher getSessionCipher(String sessionUUID) throws Exception;
 
+    /** This deletes the session of the given sessionUUID if it exists.
+     *  Deletes first all screenshots and metadata of the session. If there are some errors and only partial deletion
+     *  of the screenshots, this will not delete the session entry itself and throw a RuntimeException. The caller
+     *  can then handle this exception and mark the overall deletion as not or only partial successful.
+     *
+     * @param sessionUUID The session UUID
+     * @throws RuntimeException on unexpected error or when there is a portion deletion failure */
     void scheduledDelete(String sessionUUID);
 
+    /** This just calls scheduledDelete and wraps up a successful result for the method contract.
+     *
+     * @param modelId The session UUID
+     * @return Result refer to a list containing the successful deleted entities or to an error when happened */
     @Override
     @Transactional
     default Result<Collection<EntityKey>> delete(final String modelId) {
