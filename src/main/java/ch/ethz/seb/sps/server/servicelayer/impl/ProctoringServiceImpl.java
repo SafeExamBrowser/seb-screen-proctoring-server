@@ -8,6 +8,7 @@
 
 package ch.ethz.seb.sps.server.servicelayer.impl;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.sql.Date;
@@ -41,6 +42,7 @@ import ch.ethz.seb.sps.server.servicelayer.UserService;
 import ch.ethz.seb.sps.utils.Constants;
 import ch.ethz.seb.sps.utils.Result;
 import ch.ethz.seb.sps.utils.Utils;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 
 @Lazy
 @Component
@@ -483,12 +485,10 @@ public class ProctoringServiceImpl implements ProctoringService {
                     .getOrThrow();
 
             IOUtils.copy(screenshotIn, out);
+        } catch (IOException ioe) {
+            log.debug("Failed to stream image to client: {}", ioe.getMessage());
         } catch (final Exception e) {
-            if (e instanceof RuntimeException) {
-                throw (RuntimeException) e;
-            } else {
-                throw new RuntimeException(e);
-            }
+            log.warn("Failed to stream image to client: {}", e.getMessage());
         } finally {
             IOUtils.closeQuietly(screenshotIn);
         }
