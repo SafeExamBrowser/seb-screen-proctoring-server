@@ -163,9 +163,9 @@ public class ScreenshotStore_S3 implements ScreenshotStoreService{
         } catch (final Exception e) {
             final String message = e.getMessage();
             if (message != null && message.contains("Connection reset")) {
-                log.warn("Failed to get screenshot from InputStream for session: {} err: {}", sessionUUID, message);
+                log.info("Connection reset by peer for session: {} err: {}", sessionUUID, message);
             } else {
-                log.error("Failed to get screenshot from InputStream for session: {}", sessionUUID, e);
+                log.error("Failed to get screenshot from InputStream for session: {} cause: {}", sessionUUID, message);
             }
         }
     }
@@ -250,14 +250,18 @@ public class ScreenshotStore_S3 implements ScreenshotStoreService{
                 // now store all screenshots within respective generated ids in batch
                 List<SnowballObject> batchItems = new ArrayList<>();
                 batch.forEach(data -> {
-                    String fileName = data.record.getSessionUuid() + Constants.UNDERLINE + data.record.getId();
+                    try {
+                        final String fileName = S3DAO.getScreenshotId( data.record.getSessionUuid(), data.record.getId());
+                        batchItems.add(
+                                new SnowballObject(
+                                        fileName,
+                                        data.screenshotIn,
+                                        data.screenshotIn.available(),
+                                        null));
 
-                    batchItems.add(
-                            new SnowballObject(
-                                    fileName,
-                                    data.screenshotIn,
-                                    data.screenshotIn.available(),
-                                    null));
+                    } catch (Exception e) {
+                        putBackToQueue(data, e);
+                    }
                 });
 
                 //upload batch to s3 store

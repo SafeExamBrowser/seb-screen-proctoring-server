@@ -17,9 +17,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.stereotype.Service;
 
 import java.io.InputStream;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 @Service
 @ConditionalOnExpression("'${sps.data.store.adapter}'.equals('S3_RDBMS')")
@@ -52,19 +50,17 @@ public class ScreenshotDAOS3 implements ScreenshotDAO {
             final Set<Long> screenShotPKs,
             final boolean wipe) {
 
-        return this.s3DAO.deleteItemBatch(createItemListForDeletion(sessionUUID, screenShotPKs));
-    }
 
-    private List<DeleteRequest.Object> createItemListForDeletion(
-            final String sessionId,
-            final Set<Long> screenShotPKs) {
+        final List<DeleteRequest.Object> deleteObjects = new LinkedList<>();
+        final Map<String, Long> objectsMap = new HashMap<>();
 
-        List<DeleteRequest.Object> objects = new LinkedList<>();
-
-        for (Long screenShotPK : screenShotPKs) {
-            objects.add(new DeleteRequest.Object(sessionId + Constants.UNDERLINE + screenShotPK));
+        for (final Long screenShotPK : screenShotPKs) {
+            final String screenshotId = S3DAO.getScreenshotId(sessionUUID, screenShotPK);
+            deleteObjects.add(new DeleteRequest.Object(screenshotId));
+            objectsMap.put(screenshotId, screenShotPK);
         }
 
-        return objects;
+        return this.s3DAO.deleteItemBatch(deleteObjects, objectsMap);
     }
+
 }

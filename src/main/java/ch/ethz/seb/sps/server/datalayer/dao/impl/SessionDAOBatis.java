@@ -481,8 +481,6 @@ public class SessionDAOBatis implements SessionDAO {
         return new SessionCipher(sessionUUID, plainKey);
     }
 
-
-
     @Override
     public void scheduledDelete(final String sessionUUID) {
 
@@ -527,6 +525,11 @@ public class SessionDAOBatis implements SessionDAO {
                             .build()
                             .execute();
 
+                    // indicate the error to the caller and stop processing the session deletion
+                    // in this, hopefully very rare case the session will remain and so also the group and the exam
+                    // in SPS. This will end up in a deleted SEB Server exam but not dangling SPS Exam just like
+                    // it happens when an Exam is manually deleted on SEB Server that already has sessions.
+                    // The remaining data will be covered on the next scheduled deletion
                     if (removed) {
                         throw new RuntimeException("There where some errors on deleting screen shots for the session: " + sessionUUID);
                     }
@@ -563,7 +566,6 @@ public class SessionDAOBatis implements SessionDAO {
         }
 
         sessionRecordMapper.deleteByPrimaryKey(pk);
-
         log.info("Successfully and securely delete user session data: {}", sessionUUID);
     }
 

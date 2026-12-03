@@ -165,9 +165,9 @@ public class ScreenshotStore_FullRDBMS implements ScreenshotStoreService {
         } catch (final Exception e) {
             final String message = e.getMessage();
             if (message != null && message.contains("Connection reset")) {
-                log.warn("Failed to get screenshot from InputStream for session: {} err: {}", sessionUUID, message);
+                log.info("Connection reset by peer for session: {} err: {}", sessionUUID, message);
             } else {
-                log.error("Failed to get screenshot from InputStream for session: {}", sessionUUID, e);
+                log.error("Failed to get screenshot from InputStream for session: {} cause: {}", sessionUUID, message);
             }
         }
     }

@@ -26,10 +26,7 @@ import java.io.InputStream;
 import java.security.KeyStore;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 
 @Lazy
@@ -60,8 +57,14 @@ public class S3DAO {
 
         if(!isBucketExisting()){
             createBucket();
-//            getBucketLifecycle();
         }
+    }
+
+    public static String getScreenshotId(final String sessionUUID, final Long screenShotPK) {
+        if (sessionUUID == null || screenShotPK == null) {
+            throw new RuntimeException("Failed to construct screenshot ID from: " + sessionUUID + " and " + screenShotPK);
+        }
+        return sessionUUID + Constants.UNDERLINE + screenShotPK;
     }
 
     public Result<InputStream> getItem(final String sessionUUID, final Long pk) {
@@ -70,7 +73,7 @@ public class S3DAO {
                         GetObjectArgs
                                 .builder()
                                 .bucket(BUCKET_NAME)
-                                .object(sessionUUID + Constants.UNDERLINE + pk)
+                                .object(getScreenshotId(sessionUUID, pk))
                                 .build())
         );
     }
@@ -84,7 +87,7 @@ public class S3DAO {
                 this.minioClient.putObject(
                         PutObjectArgs.builder()
                                 .bucket(BUCKET_NAME)
-                                .object(sessionUUID + Constants.UNDERLINE + pk)
+                                .object(getScreenshotId(sessionUUID, pk))
                                 .stream(screenshotInputStream, (long) screenshotInputStream.available(), -1L)
                                 .build())
         );
@@ -101,7 +104,9 @@ public class S3DAO {
         );
     }
 
-    public Set<Long> deleteItemBatch(final List<DeleteRequest.Object> batchItems)  {
+    public Set<Long> deleteItemBatch(
+            final List<DeleteRequest.Object> batchItems,
+            final Map<String, Long> objectMap)  {
 
         final Set<Long> errors = new HashSet<>();
 
@@ -118,9 +123,13 @@ public class S3DAO {
                 log.warn("Error in deleting object {}, {}", error.objectName(), error.message());
 
                 // extract the PK from Object name to track errors
-                final String name = error.objectName();
-                String[] split =  StringUtils.split(name, Constants.UNDERLINE);
-                errors.add(Long.parseLong(split[1]));
+                final Long pk = objectMap.get(error.objectName());
+                if (pk != null) {
+                    errors.add(pk);
+                } else {
+                    log.warn("Unhandled single S3 screenshot deletion error, PK not found for: {}", error);
+                }
+
             } catch (Exception e) {
                 log.warn("Unexpected and unhandled Error in deleting object: {}", e.getMessage());
             }
