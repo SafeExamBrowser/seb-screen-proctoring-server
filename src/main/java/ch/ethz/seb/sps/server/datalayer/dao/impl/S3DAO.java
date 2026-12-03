@@ -43,8 +43,12 @@ public class S3DAO {
 
     private String BUCKET_NAME;
 
+    private final byte[] NULL_BYTE_ARRAY;
+
     public S3DAO(final Environment environment) {
         this.environment = environment;
+        NULL_BYTE_ARRAY = new byte[10000];
+        Arrays.fill(NULL_BYTE_ARRAY, (byte) 0);
     }
 
     @EventListener(ServiceInitEvent.class)
@@ -137,6 +141,29 @@ public class S3DAO {
         }
 
         return errors;
+    }
+
+    public Result<Long> secureDeleteItem(final String sessionUUID, final Long pk) {
+        return Result.tryCatch(() -> {
+            // fist override the image
+            ByteArrayInputStream byteArrayInputStream = new ByteArrayInputStream(NULL_BYTE_ARRAY);
+            this.minioClient.putObject(
+                    PutObjectArgs.builder()
+                            .bucket(BUCKET_NAME)
+                            .object(sessionUUID + Constants.UNDERLINE + pk)
+                            .stream(byteArrayInputStream, (long) byteArrayInputStream.available(), -1L)
+                            .build());
+
+            // then delete it
+            minioClient.removeObject(
+                    RemoveObjectArgs.builder()
+                            .bucket(BUCKET_NAME)
+                            .object(sessionUUID + Constants.UNDERLINE + pk)
+                            .build()
+            );
+
+            return pk;
+        });
     }
 
     private boolean isBucketExisting() throws Exception {

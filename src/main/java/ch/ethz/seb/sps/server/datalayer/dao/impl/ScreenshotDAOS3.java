@@ -67,16 +67,36 @@ public class ScreenshotDAOS3 implements ScreenshotDAO {
             final boolean wipe) {
 
 
-        final List<DeleteRequest.Object> deleteObjects = new LinkedList<>();
-        final Map<String, Long> objectsMap = new HashMap<>();
+        if (wipe) {
 
-        for (final Long screenShotPK : screenShotPKs) {
-            final String screenshotId = S3DAO.getScreenshotId(sessionUUID, screenShotPK);
-            deleteObjects.add(new DeleteRequest.Object(screenshotId));
-            objectsMap.put(screenshotId, screenShotPK);
+            final Set<Long> errors = new HashSet<>();
+            screenShotPKs.forEach(pk -> {
+                final Result<Long> longResult = this.s3DAO.secureDeleteItem(sessionUUID, pk);
+                if (longResult.hasError()) {
+                    final Exception error = longResult.getError();
+                    log.warn(
+                            "Failed to wipe and delete screenshot for: {} pk: {} cause: {}",
+                            sessionUUID,
+                            pk,
+                            error != null ? error.getMessage() : "unknown");
+                    errors.add(pk);
+                }
+            });
+
+            return errors;
+
+        } else {
+            final List<DeleteRequest.Object> deleteObjects = new LinkedList<>();
+            final Map<String, Long> objectsMap = new HashMap<>();
+
+            for (final Long screenShotPK : screenShotPKs) {
+                final String screenshotId = S3DAO.getScreenshotId(sessionUUID, screenShotPK);
+                deleteObjects.add(new DeleteRequest.Object(screenshotId));
+                objectsMap.put(screenshotId, screenShotPK);
+            }
+
+            return this.s3DAO.deleteItemBatch(deleteObjects, objectsMap);
         }
-
-        return this.s3DAO.deleteItemBatch(deleteObjects, objectsMap);
     }
 
 }
