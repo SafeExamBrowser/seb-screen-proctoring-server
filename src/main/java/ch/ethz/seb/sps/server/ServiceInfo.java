@@ -276,10 +276,6 @@ public class ServiceInfo {
         return this.storeAdapter;
     }
 
-    public boolean isFileStore() {
-        return FILE_STORE.equals(this.storeAdapter);
-    }
-
     public boolean isFullRDBMSStore() {
         return FULL_RDBMS_STORE.equals(this.storeAdapter);
     }

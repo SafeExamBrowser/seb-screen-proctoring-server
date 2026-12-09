@@ -6,8 +6,6 @@ import ch.ethz.seb.sps.utils.Result;
 import io.minio.*;
 import io.minio.messages.DeleteRequest;
 import io.minio.messages.DeleteResult;
-import io.minio.messages.LifecycleConfiguration;
-import io.minio.messages.ListAllMyBucketsResult;
 import okhttp3.OkHttpClient;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -56,8 +54,6 @@ public class S3DAO {
 
         BUCKET_NAME = this.environment.getProperty("sps.s3.bucketName", "sps.s3.defaultBucketName");
         this.minioClient = createMinioClient();
-
-        printAllBucketsInService();
 
         if(!isBucketExisting()){
             createBucket();
@@ -192,32 +188,6 @@ public class S3DAO {
 
         }catch(Exception e){
             throw new Exception("Failed to create bucket: " + BUCKET_NAME, e);
-        }
-    }
-
-    private void printAllBucketsInService(){
-        try{
-            List<ListAllMyBucketsResult.Bucket> bucketList = this.minioClient.listBuckets();
-            INIT_LOGGER.info("**************S3 Buckets**************");
-            for (ListAllMyBucketsResult.Bucket bucket : bucketList) {
-                INIT_LOGGER.info("Bucket: " + bucket.creationDate() + ", " + bucket.name());
-            }
-            INIT_LOGGER.info("**************************************");
-
-        }catch(Exception e){
-            INIT_LOGGER.error(" ---> Error printing buckets in S3 service {}", e.getMessage());
-        }
-
-    }
-
-    private void getBucketLifecycle(){
-        try{
-            LifecycleConfiguration config =
-                    minioClient.getBucketLifecycle(
-                            GetBucketLifecycleArgs.builder().bucket(BUCKET_NAME).build());
-
-        }catch(Exception e){
-            log.error("");
         }
     }
 

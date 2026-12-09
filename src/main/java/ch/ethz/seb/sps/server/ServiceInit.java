@@ -131,6 +131,15 @@ public class ServiceInit implements ApplicationListener<ApplicationReadyEvent> {
         INIT_LOGGER.info("----> *** Webservice Info:                                  ***");
         INIT_LOGGER.info("----> *********************************************************");
         INIT_LOGGER.info("---->");
+        INIT_LOGGER.info("----> Image Storage is: {}",
+                serviceInfo.getStoreAdapter());
+        if (serviceInfo.isS3Store()) {
+            INIT_LOGGER.info("------> S3 URL is: {}",
+                    this.environment.getProperty("sps.s3.endpointUrl"));
+            INIT_LOGGER.info("------> S3 Bucket is: {}",
+                    this.environment.getProperty("sps.s3.bucketName"));
+        }
+
         INIT_LOGGER.info("----> Session Encryption is: {}",
                 this.environment.getProperty("sps.webservice.encrypt.screenshots"));
         INIT_LOGGER.info("---->");
