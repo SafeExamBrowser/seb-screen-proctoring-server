@@ -13,7 +13,6 @@ import ch.ethz.seb.sps.server.datalayer.dao.UserDAO;
 import ch.ethz.seb.sps.server.servicelayer.SEBClientAccessService;
 import ch.ethz.seb.sps.server.weblayer.oauth.authserver.pwdgrant.OAuth2PasswordGrantAuthenticationConverter;
 import ch.ethz.seb.sps.server.weblayer.oauth.authserver.pwdgrant.OAuth2PasswordGrantAuthenticationProvider;
-import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -135,7 +134,7 @@ public class AuthServerConfig {
     
     @Bean
     public BearerTokenResolver customBearerTokenResolver() {
-        return new CustomBearerTokenResolver();
+        return new DefaultBearerTokenResolver();
     }
 
     @Bean
@@ -164,20 +163,6 @@ public class AuthServerConfig {
                 .tokenEndpoint(API.OAUTH_TOKEN_ENDPOINT)
                 .tokenRevocationEndpoint(API.OAUTH_REVOKE_TOKEN_ENDPOINT)
                 .build();
-    }
-    
-    private static final class CustomBearerTokenResolver implements BearerTokenResolver {
-        private final DefaultBearerTokenResolver delegate = new DefaultBearerTokenResolver();
-
-        @Override
-        public String resolve(HttpServletRequest request) {
-            String token = delegate.resolve(request);
-            if (token != null) {
-                return token;
-            }
-
-            return request.getParameter(API.OAUTH_JWTTOKEN_QUERY_PARAM);
-        }
     }
 
 }
