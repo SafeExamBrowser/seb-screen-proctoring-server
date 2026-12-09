@@ -93,7 +93,6 @@ public final class API {
     public static final String HEALTH_ENDPOINT = "/health";
     public static final String WEBSOCKET_SESSION_ENDPOINT = "/wsock";
     public static final String GUI_REDIRECT_ENDPOINT = "/gui-redirect-location";
-    public static final String OAUTH_JWTTOKEN_QUERY_PARAM = "access_token";
 
     public static final String PARAM_MODEL_ID = "modelId";
 
@@ -144,7 +143,7 @@ public final class API {
     public static final String SESSION_HEADER_SEB_VERSION = "seb_version";
     public static final String SESSION_HEADER_ENCRYPT_KEY = "seb_session_encrypt_key";
     public static final String SESSION_REQUEST_DELETION = "/request-deletion";
-    public static final String SESSION_SECURE_DELETE_ENDPOINT = "/secure";
+    //public static final String SESSION_SECURE_DELETE_ENDPOINT = "/secure";
 
     public static final String SPS_SERVER_HEALTH = "sps_server_health";
 

@@ -8,17 +8,16 @@
 
 package ch.ethz.seb.sps.server.datalayer.dao.impl;
 
-import static org.mybatis.dynamic.sql.SqlBuilder.isIn;
-
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
+import java.util.stream.Collectors;
 
+import ch.ethz.seb.sps.server.servicelayer.SessionCipherService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +26,6 @@ import ch.ethz.seb.sps.server.ServiceInit;
 import ch.ethz.seb.sps.server.ServiceInitEvent;
 import ch.ethz.seb.sps.server.datalayer.batis.custommappers.ScreenshotMapper;
 import ch.ethz.seb.sps.server.datalayer.batis.custommappers.ScreenshotMapper.BlobContent;
-import ch.ethz.seb.sps.server.datalayer.batis.mapper.ScreenshotRecordDynamicSqlSupport;
 import ch.ethz.seb.sps.server.datalayer.batis.mapper.ScreenshotRecordMapper;
 import ch.ethz.seb.sps.server.datalayer.dao.ScreenshotDAO;
 import ch.ethz.seb.sps.utils.Result;
@@ -40,8 +38,9 @@ public class ScreenshotDAOBatis implements ScreenshotDAO {
 
     private final ScreenshotMapper screenshotMapper;
     private final ScreenshotRecordMapper screenshotRecordMapper;
+    private SessionCipherService sessionCipherService = null;
 
-    private byte[] NULL_BYTE_ARRAY;
+    private final byte[] NULL_BYTE_ARRAY;
 
     public ScreenshotDAOBatis(
             final ScreenshotMapper screenshotMapper,
@@ -55,7 +54,15 @@ public class ScreenshotDAOBatis implements ScreenshotDAO {
     }
 
     @EventListener(ServiceInitEvent.class)
-    public void init() {
+    public void init(final ServiceInitEvent event) {
+        final ApplicationContext applicationContext = event.serviceInit.getApplicationContext();
+        try {
+            sessionCipherService = applicationContext.getBean(SessionCipherService.class);
+        } catch (Exception e) {
+            log.error("Failed to initialize SessionCipherService: cause: ", e);
+            throw new RuntimeException("Failed to initialize SessionCipherService");
+        }
+
         ServiceInit.INIT_LOGGER.info("----> Screenshot FULL_RDBMS Store: initialized");
     }
 
@@ -71,54 +78,28 @@ public class ScreenshotDAOBatis implements ScreenshotDAO {
                 log.warn("No screenshot with id: {} found on session {}", pk, sessionUUID);
                 return InputStream.nullInputStream();
             }
-            return blobContent.getImage();
+            return sessionCipherService.getDecryptionStream(blobContent.getImage(), sessionUUID);
         });
-                
-               
     }
 
-    //todo: discuss if we have to remove this method
+    @Override
     @Transactional
-    public Result<Long> storeImage(
-            final Long pk,
+    public Set<Long> deleteAllForSession(
             final String sessionUUID,
-            final InputStream in) {
+            final Set<Long> screenShotPKs,
+            final boolean wipe) {
 
-        return Result.tryCatch(() -> {
-            final BlobContent blobContent = new BlobContent(pk, in);
-            this.screenshotMapper.insert(blobContent);
-            return blobContent.getId();
-        });
-    }
 
-    @Override
-    @Transactional
-    public Result<List<Long>> deleteAllForSession(
-            final String sessionId,
-            final List<Long> screenShotPKs) {
-
-        return Result.tryCatch(() -> {
-
-            this.screenshotRecordMapper
-                    .deleteByExample()
-                    .where(ScreenshotRecordDynamicSqlSupport.id, isIn(screenShotPKs))
-                    .build()
-                    .execute();
-
+        if (screenShotPKs == null || screenShotPKs.isEmpty()) {
             return screenShotPKs;
+        }
 
-        }).onError(TransactionHandler::rollback);
-    }
+        // one by one --> overwrite on wipe=true and then delete
+        return screenShotPKs
+                .stream()
+                .map(pk -> {
 
-    @Override
-    @Transactional
-    public Result<List<Long>> secureDeleteAllForSession(String sessionUUID, List<Long> screenShotPKs) {
-        return Result.tryCatch(() -> {
-            return screenShotPKs
-                    .stream()
-                    .map(pk -> {
-
-                        // first overwrite the image
+                    if (wipe) {
                         try {
                             ByteArrayInputStream byteArrayInputStream = new ByteArrayInputStream(NULL_BYTE_ARRAY);
                             final BlobContent blobContent = new BlobContent(pk, byteArrayInputStream);
@@ -126,13 +107,24 @@ public class ScreenshotDAOBatis implements ScreenshotDAO {
                         } catch (Exception e) {
                             log.warn("Failed to overwrite Image for session: {} cause: {}", sessionUUID, e.getMessage());
                         }
+                    }
 
+                    try {
                         this.screenshotRecordMapper.deleteByPrimaryKey(pk);
+                    } catch (Exception e) {
+                        log.error(
+                                "Failed to delete screenshot for sessionUUID: {}, pk: {} cause: {}",
+                                sessionUUID,
+                                pk,
+                                e.getMessage());
+
                         return pk;
-                    })
-                    .filter(Objects::nonNull)
-                    .toList();
-        });
+                    }
+
+                    return null;
+                })
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
     }
 
 }

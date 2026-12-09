@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class ScreenshotUploadServiceImpl {
 
-    private static final Logger log = LoggerFactory.getLogger(SessionServiceImpl.class);
+    private static final Logger log = LoggerFactory.getLogger(ScreenshotUploadServiceImpl.class);
     
     private final AdditionalAttributesDAO additionalAttributesDAO;
     private final SessionDAO sessionDAO;

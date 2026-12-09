@@ -231,6 +231,8 @@ public class ScheduledDeleteDAOBatis implements ScheduledDeleteDAO {
                     .build()
                     .execute();
 
+
+
         } catch (Exception e) {
             log.error("Failed to mark scheduled delete as running: {} cause: {}", deleteId, e.getMessage());
         }
@@ -348,8 +350,6 @@ public class ScheduledDeleteDAOBatis implements ScheduledDeleteDAO {
                 info
         );
     }
-
-
 
     private Collection<EntityKey> delete(final List<Long> ids) {
 

@@ -83,11 +83,6 @@ public interface ProctoringService {
             Consumer<String> mimeTypePropagation,
             OutputStream out);
 
-    void streamScreenshot(
-            Long screenshotId,
-            String sessionUUID,
-            OutputStream out);
-
     /** This executes the session search and returns a list for the requested filter criteria
      *
      * @param filterMap Contains all filter criteria

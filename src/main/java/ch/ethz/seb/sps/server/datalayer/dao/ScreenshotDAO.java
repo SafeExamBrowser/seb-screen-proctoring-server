@@ -10,6 +10,7 @@ package ch.ethz.seb.sps.server.datalayer.dao;
 
 import java.io.InputStream;
 import java.util.List;
+import java.util.Set;
 
 import ch.ethz.seb.sps.utils.Result;
 
@@ -21,19 +22,15 @@ public interface ScreenshotDAO {
      * @param sessionUUID The session UUID where the image belongs to.
      * @return Result refer to an InputSteam for the image data */
     Result<InputStream> getImage(Long pk, String sessionUUID);
-
-    /** Deletes all images for a specified session
-     * 
-     * @param sessionUUID The session UUID
-     * @param screenShotPKs List of all image PKs to delete.
-     * @return Result refer to the list of image PK that has been deleted or to an error when happened */
-    Result<List<Long>> deleteAllForSession(String sessionUUID, List<Long> screenShotPKs);
-
     /** Deletes all images for a specified session. First overrides the image to secure delete the image after
      *
      * @param sessionUUID The session UUID
      * @param screenShotPKs List of all image PKs to delete.
-     * @return Result refer to the list of image PK that has been deleted or to an error when happened */
-    Result<List<Long>> secureDeleteAllForSession(String sessionUUID, List<Long> screenShotPKs);
+     * @param wipe indicates if the image should be overwritten first, before deletion.
+     * @return set of image PK that has NOT been deleted List of errors */
+    Set<Long> deleteAllForSession(
+            String sessionUUID,
+            Set<Long> screenShotPKs,
+            boolean wipe);
 
 }

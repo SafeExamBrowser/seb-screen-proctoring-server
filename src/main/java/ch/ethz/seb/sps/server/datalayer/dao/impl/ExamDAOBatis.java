@@ -522,38 +522,40 @@ public class ExamDAOBatis implements ExamDAO, OwnedEntityDAO {
 
     @Override
     @Transactional
-    public Result<Collection<EntityKey>> delete(final Set<EntityKey> all) {
+    public Result<Collection<EntityKey>> delete(final String modelId) {
         return Result.tryCatch(() -> {
 
-            final List<Long> ids = extractListOfPKs(all);
-            if (ids == null || ids.isEmpty()) {
-                return Collections.emptyList();
-            }
+            final Long pk = modelIdToPK(modelId);
 
-            // delete all involved groups first
-            final Collection<EntityKey> deletedGroups = this.groupDAO
-                    .deleteAllForExams(ids)
-                    .getOrThrow();
+            // delete all groups fist, one by one
+            groupDAO
+                    .allIdsForExamsIds(Collections.singletonList(pk))
+                    .getOrThrow()
+                    .forEach(groupId -> {
+                        groupDAO.delete(String.valueOf(groupId)).getOrThrow();
+                    });
 
-            log.info("Deleted following groups: {} before deleting exams: {}", deletedGroups, all);
-
-            // delete all additional attributes
-            ids.forEach(id -> this.additionalAttributesDAO.deleteAll(EntityType.EXAM, id));
-
-            // delete all involved entity privileges
-            deleteAllEntityPrivileges(ids, this.entityPrivilegeDAO);
-
-            // delete the exams
-            this.examRecordMapper
-                    .deleteByExample()
-                    .where(ExamRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
-
-            return ids.stream()
-                    .map(pk -> new EntityKey(pk, EntityType.EXAM))
-                    .collect(Collectors.toList());
+            scheduledDelete(modelId);
+            return Collections.singletonList(new EntityKey(modelId, EntityType.EXAM));
         });
+    }
+
+    @Override
+    @Transactional
+    public void scheduledDelete(final String examUUID) {
+
+        final Long pk = modelIdToPK(examUUID);
+
+        // delete all additional attributes
+        this.additionalAttributesDAO.deleteAll(EntityType.EXAM, pk);
+
+        // delete all involved entity privileges
+        entityPrivilegeDAO
+                .deleteAllPrivileges(EntityType.EXAM, pk)
+                .getOrThrow();
+
+        // delete the exams
+        this.examRecordMapper.deleteByPrimaryKey(pk);
     }
 
     private Result<ExamRecord> recordByUUID(final String uuid) {

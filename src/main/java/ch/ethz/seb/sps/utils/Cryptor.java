@@ -10,9 +10,6 @@ package ch.ethz.seb.sps.utils;
 
 import java.io.IOException;
 import java.io.OutputStream;
-import java.nio.ByteBuffer;
-import java.security.PrivateKey;
-import java.security.cert.Certificate;
 
 import org.bouncycastle.jcajce.provider.keystore.pkcs12.PKCS12KeyStoreSpi;
 import org.slf4j.Logger;
@@ -64,18 +61,6 @@ public class Cryptor {
         return decrypt(text, this.internalPWD);
     }
 
-//    public Result<PKCS12KeyStoreSpi> createNewEmptyKeyStore() {
-//        return loadKeyStore(null);
-//    }
-//
-//    public Result<PKCS12KeyStoreSpi> loadKeyStore(final InputStream in) {
-//        return Result.tryCatch(() -> {
-//            final BCPKCS12KeyStore bcpkcs12KeyStore = new BCPKCS12KeyStore();
-//            bcpkcs12KeyStore.engineLoad(in, Utils.toCharArray(this.internalPWD));
-//            return bcpkcs12KeyStore;
-//        });
-//    }
-
     public Result<Void> storeKeyStore(final PKCS12KeyStoreSpi keyStore, final OutputStream out) {
         try {
             keyStore.engineStore(out, Utils.toCharArray(this.internalPWD));
@@ -84,30 +69,6 @@ public class Cryptor {
             log.error("Failed to store KeyStore: ", e);
             return Result.ofError(e);
         }
-    }
-
-    public Result<PKCS12KeyStoreSpi> addPrivateKey(
-            final PKCS12KeyStoreSpi keyStore,
-            final PrivateKey privateKey,
-            final String alias,
-            final Certificate certificate) {
-
-        return Result.tryCatch(() -> {
-
-            keyStore.engineSetKeyEntry(
-                    alias,
-                    privateKey,
-                    Utils.toCharArray(this.internalPWD),
-                    new Certificate[] { certificate });
-
-            return keyStore;
-        });
-    }
-
-    public Result<PrivateKey> getPrivateKey(final PKCS12KeyStoreSpi store, final String alias) {
-        return Result.tryCatch(() -> {
-            return (PrivateKey) store.engineGetKey(alias, Utils.toCharArray(this.internalPWD));
-        });
     }
 
     static Result<CharSequence> encrypt(final CharSequence text, final CharSequence secret) {

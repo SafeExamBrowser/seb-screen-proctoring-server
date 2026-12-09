@@ -4,13 +4,8 @@ import ch.ethz.seb.sps.server.ServiceInitEvent;
 import ch.ethz.seb.sps.utils.Constants;
 import ch.ethz.seb.sps.utils.Result;
 import io.minio.*;
-//import io.minio.messages.Bucket;
-//import io.minio.messages.DeleteError;
-//import io.minio.messages.DeleteObject;
 import io.minio.messages.DeleteRequest;
 import io.minio.messages.DeleteResult;
-import io.minio.messages.LifecycleConfiguration;
-import io.minio.messages.ListAllMyBucketsResult;
 import okhttp3.OkHttpClient;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -29,8 +24,7 @@ import java.io.InputStream;
 import java.security.KeyStore;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 
 
 @Lazy
@@ -47,10 +41,12 @@ public class S3DAO {
 
     private String BUCKET_NAME;
 
-    private byte[] NULL_BYTE_ARRAY;
+    private final byte[] NULL_BYTE_ARRAY;
 
     public S3DAO(final Environment environment) {
         this.environment = environment;
+        NULL_BYTE_ARRAY = new byte[10000];
+        Arrays.fill(NULL_BYTE_ARRAY, (byte) 0);
     }
 
     @EventListener(ServiceInitEvent.class)
@@ -59,15 +55,16 @@ public class S3DAO {
         BUCKET_NAME = this.environment.getProperty("sps.s3.bucketName", "sps.s3.defaultBucketName");
         this.minioClient = createMinioClient();
 
-        printAllBucketsInService();
-
         if(!isBucketExisting()){
             createBucket();
-//            getBucketLifecycle();
         }
+    }
 
-        NULL_BYTE_ARRAY = new byte[10000];
-        Arrays.fill(NULL_BYTE_ARRAY, (byte) 0);
+    public static String getScreenshotId(final String sessionUUID, final Long screenShotPK) {
+        if (sessionUUID == null || screenShotPK == null) {
+            throw new RuntimeException("Failed to construct screenshot ID from: " + sessionUUID + " and " + screenShotPK);
+        }
+        return sessionUUID + Constants.UNDERLINE + screenShotPK;
     }
 
     public Result<InputStream> getItem(final String sessionUUID, final Long pk) {
@@ -76,20 +73,70 @@ public class S3DAO {
                         GetObjectArgs
                                 .builder()
                                 .bucket(BUCKET_NAME)
-                                .object(sessionUUID + Constants.UNDERLINE + pk)
+                                .object(getScreenshotId(sessionUUID, pk))
                                 .build())
         );
     }
 
-    public Result<ObjectWriteResponse> uploadItem(final ByteArrayInputStream screenshotInputStream, final String sessionUUID, final Long pk){
+    public Result<ObjectWriteResponse> uploadItem(
+            final ByteArrayInputStream screenshotInputStream,
+            final String sessionUUID,
+            final Long pk){
+
         return Result.tryCatch(() ->
                 this.minioClient.putObject(
                         PutObjectArgs.builder()
                                 .bucket(BUCKET_NAME)
-                                .object(sessionUUID + Constants.UNDERLINE + pk)
+                                .object(getScreenshotId(sessionUUID, pk))
                                 .stream(screenshotInputStream, (long) screenshotInputStream.available(), -1L)
                                 .build())
         );
+    }
+
+    public Result<ObjectWriteResponse> uploadItemBatch(final List<SnowballObject> batchItems){
+        return Result.tryCatch(() ->
+                this.minioClient.uploadSnowballObjects(
+                        UploadSnowballObjectsArgs
+                                .builder()
+                                .bucket(BUCKET_NAME)
+                                .objects(batchItems)
+                                .build())
+        );
+    }
+
+    public Set<Long> deleteItemBatch(
+            final List<DeleteRequest.Object> batchItems,
+            final Map<String, Long> objectMap)  {
+
+        final Set<Long> errors = new HashSet<>();
+
+        final Iterable<io.minio.Result<DeleteResult.Error>> results = minioClient.removeObjects(
+                RemoveObjectsArgs
+                        .builder()
+                        .bucket(BUCKET_NAME)
+                        .objects(batchItems)
+                        .build());
+
+        for (io.minio.Result<DeleteResult.Error> result : results) {
+            try {
+                DeleteResult.Error error = result.get();
+                log.warn("Error in deleting object {}, {}", error.objectName(), error.message());
+
+                // extract the PK from Object name to track errors
+                final Long pk = objectMap.get(error.objectName());
+                if (pk != null) {
+                    errors.add(pk);
+                } else {
+                    log.warn("Unhandled single S3 screenshot deletion error, PK not found for: {}", error);
+                }
+
+            } catch (Exception e) {
+                log.warn("Unexpected overall Error in deleting object on S3. Skip deletion for all objects. Cause: {}", e.getMessage());
+                return new HashSet<>(objectMap.values());
+            }
+        }
+
+        return errors;
     }
 
     public Result<Long> secureDeleteItem(final String sessionUUID, final Long pk) {
@@ -113,31 +160,6 @@ public class S3DAO {
 
             return pk;
         });
-    }
-
-    public Result<ObjectWriteResponse> uploadItemBatch(final List<SnowballObject> batchItems){
-        return Result.tryCatch(() ->
-                this.minioClient.uploadSnowballObjects(
-                        UploadSnowballObjectsArgs
-                                .builder()
-                                .bucket(BUCKET_NAME)
-                                .objects(batchItems)
-                                .build())
-        );
-    }
-
-    public void deleteItemBatch(final List<DeleteRequest.Object> batchItems) throws Exception{
-        Iterable<io.minio.Result<DeleteResult.Error>> results = minioClient.removeObjects(
-                RemoveObjectsArgs
-                        .builder()
-                        .bucket(BUCKET_NAME)
-                        .objects(batchItems)
-                        .build());
-
-        for (io.minio.Result<DeleteResult.Error> result : results) {
-            DeleteResult.Error error = result.get();
-            log.info("Error in deleting object {}, {}", error.objectName(), error.message());
-        }
     }
 
     private boolean isBucketExisting() throws Exception {
@@ -166,32 +188,6 @@ public class S3DAO {
 
         }catch(Exception e){
             throw new Exception("Failed to create bucket: " + BUCKET_NAME, e);
-        }
-    }
-
-    private void printAllBucketsInService(){
-        try{
-            List<ListAllMyBucketsResult.Bucket> bucketList = this.minioClient.listBuckets();
-            INIT_LOGGER.info("**************S3 Buckets**************");
-            for (ListAllMyBucketsResult.Bucket bucket : bucketList) {
-                INIT_LOGGER.info("Bucket: " + bucket.creationDate() + ", " + bucket.name());
-            }
-            INIT_LOGGER.info("**************************************");
-
-        }catch(Exception e){
-            INIT_LOGGER.error(" ---> Error printing buckets in S3 service {}", e.getMessage());
-        }
-
-    }
-
-    private void getBucketLifecycle(){
-        try{
-            LifecycleConfiguration config =
-                    minioClient.getBucketLifecycle(
-                            GetBucketLifecycleArgs.builder().bucket(BUCKET_NAME).build());
-
-        }catch(Exception e){
-            log.error("");
         }
     }
 

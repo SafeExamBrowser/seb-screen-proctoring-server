@@ -11,6 +11,7 @@ package ch.ethz.seb.sps.integrationtests.datalayer.batis.dao;
 import static org.junit.Assert.*;
 
 import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 
 import ch.ethz.seb.sps.domain.model.service.Session;
 import ch.ethz.seb.sps.integrationtests.ServiceTest_FULL_RDBMS;
@@ -19,6 +20,7 @@ import ch.ethz.seb.sps.server.datalayer.batis.mapper.ScreenshotDataRecordMapper;
 import ch.ethz.seb.sps.server.datalayer.batis.model.ScreenshotDataRecord;
 import ch.ethz.seb.sps.server.datalayer.dao.impl.S3DAO;
 import ch.ethz.seb.sps.server.servicelayer.LiveProctoringCacheService;
+import ch.ethz.seb.sps.server.servicelayer.SessionCipherService;
 import ch.ethz.seb.sps.server.servicelayer.impl.ScreenshotStore_S3;
 import org.apache.ibatis.session.ExecutorType;
 import org.apache.ibatis.session.SqlSessionFactory;
@@ -79,11 +81,24 @@ public class ScreenshotS3FailTest extends ServiceTest_FULL_RDBMS {
         Mockito.when(s3DAO.uploadItem(Mockito.any(), Mockito.any(),Mockito.any()))
                 .thenThrow(new IllegalStateException("Test: No space left"));
 
+        SessionCipherService sessionCipherService = new SessionCipherService() {
+            @Override
+            public InputStream getEncryptionStream(InputStream in, String sessionUUID) {
+                return in;
+            }
+            @Override
+            public InputStream getDecryptionStream(InputStream in, String sessionUUID) {
+                return in;
+            }
+        };
+
+
         ScreenshotStore_S3 screenshotStore_S3 = new ScreenshotStore_S3(
                 sqlSessionFactory,
                 transactionManager,
                 Mockito.mock(LiveProctoringCacheService.class),
                 s3DAO,
+                sessionCipherService,
                 taskScheduler,
                 1000, 
                 false

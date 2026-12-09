@@ -85,8 +85,7 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
         if (pk != null) {
             return pk;
         } else {
-            return pkByUUID(modelId)
-                    .getOrThrow();
+            return pkByUUID(modelId).getOrThrow();
         }
     }
 
@@ -509,20 +508,47 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
 
     @Override
     @Transactional
-    public Result<Collection<EntityKey>> delete(final Set<EntityKey> all) {
-        return Result.tryCatch(() -> extractListOfPKs(all))
-                .map(this::delete);
+    public Result<Collection<EntityKey>> delete(final String modelId) {
+        return  Result.tryCatch(() -> {
+
+            final Long pk = modelIdToPK(modelId);
+
+            // first delete all sessions of the group
+            Collection<String> sessionsIdsOfGroup = sessionDAO
+                    .allSessionUUIDsByGroupId(pk)
+                    .getOrThrow();
+
+            // delete sessions one by one
+            if (log.isDebugEnabled()) {
+                log.debug("Delete --> delete Sessions: {} of group: {}", sessionsIdsOfGroup, modelId);
+            }
+
+            sessionsIdsOfGroup.forEach(sessionDAO::scheduledDelete);
+
+            // finally delete the group
+            if (log.isDebugEnabled()) {
+                log.debug("Delete --> delete Group: {}", modelId);
+            }
+
+            this.scheduledDelete(modelId);
+
+            return Collections.singletonList(new EntityKey(modelId, EntityType.SEB_GROUP));
+        });
     }
 
     @Override
     @Transactional
-    public Result<Collection<EntityKey>> deleteAllForExams(final List<Long> examPKs) {
-        return Result.tryCatch(() -> this.groupRecordMapper
-                .selectIdsByExample()
-                .where(GroupRecordDynamicSqlSupport.examId, isIn(examPKs))
-                .build()
-                .execute())
-                .map(this::delete);
+    public void scheduledDelete(final String groupUUID) {
+
+        final Long pk = modelIdToPK(groupUUID);
+
+        // delete all involved entity privileges
+        entityPrivilegeDAO
+                .deleteAllPrivileges(EntityType.SEB_GROUP, pk)
+                .getOrThrow();
+
+        // then the group
+        this.groupRecordMapper.deleteByPrimaryKey(pk);
     }
 
     @Override
@@ -623,34 +649,6 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
         });
     }
 
-    private Collection<EntityKey> delete(final List<Long> ids) {
-
-        if (ids == null || ids.isEmpty()) {
-            return Collections.emptyList();
-        }
-
-        // delete all session data for all involved groups first
-        final Collection<EntityKey> deletedSessions = this.sessionDAO
-                .deleteAllForGroups(ids)
-                .getOrThrow();
-
-        log.info("Deleted following sessions: {} before deleting groups: {}", deletedSessions, ids);
-
-        // delete all involved entity privileges
-        deleteAllEntityPrivileges(ids, this.entityPrivilegeDAO);
-
-        // then the groups
-        this.groupRecordMapper
-                .deleteByExample()
-                .where(GroupRecordDynamicSqlSupport.id, isIn(ids))
-                .build()
-                .execute();
-
-        return ids.stream()
-                .map(pk -> new EntityKey(pk, EntityType.SEB_GROUP))
-                .collect(Collectors.toList());
-    }
-
     private Result<GroupRecord> recordByUUID(final String uuid) {
         return Result.tryCatch(() -> {
 
@@ -663,7 +661,7 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
                 throw new NoResourceFoundException(EntityType.SEB_GROUP, uuid);
             }
 
-            return execute.get(0);
+            return execute.getFirst();
         });
     }
 
@@ -680,7 +678,7 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
                 throw new NoResourceFoundException(EntityType.SEB_GROUP, groupUUID);
             }
 
-            return execute.get(0);
+            return execute.getFirst();
         });
     }
 

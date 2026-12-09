@@ -8,6 +8,7 @@
 
 package ch.ethz.seb.sps.server.servicelayer.impl;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.sql.Date;
@@ -41,6 +42,7 @@ import ch.ethz.seb.sps.server.servicelayer.UserService;
 import ch.ethz.seb.sps.utils.Constants;
 import ch.ethz.seb.sps.utils.Result;
 import ch.ethz.seb.sps.utils.Utils;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 
 @Lazy
 @Component
@@ -247,29 +249,6 @@ public class ProctoringServiceImpl implements ProctoringService {
     }
 
     @Override
-    public void streamScreenshot(
-            final Long screenshotId,
-            final String sessionUUID,
-            final OutputStream out) {
-
-        try {
-
-            final InputStream screenshotIn = this.screenshotDAO
-                    .getImage(screenshotId, sessionUUID)
-                    .getOrThrow();
-
-            IOUtils.copy(screenshotIn, out);
-            IOUtils.closeQuietly(screenshotIn);
-        } catch (final Exception e) {
-            if (e instanceof RuntimeException) {
-                throw (RuntimeException) e;
-            } else {
-                throw new RuntimeException(e);
-            }
-        } 
-    }
-
-    @Override
     public Result<List<Date>> queryMatchingDaysForSessionSearch(final FilterMap filterMap) {
         return this.sessionDAO
                 .queryMatchingDaysForSessionSearch(filterMap)
@@ -420,7 +399,7 @@ public class ProctoringServiceImpl implements ProctoringService {
         if (fully) {
             sessionDAO
                     .allSessionUUIDsByGroupId(groupDAO.modelIdToPK(groupUUID))
-                    .onSuccess( all -> all.forEach(this.proctoringCacheService::evictSession));
+                    .onSuccess( all -> all.forEach(this::evictSessionAndCipherCache));
         }
         this.proctoringCacheService.evictActiveGroup(groupUUID);
     }
@@ -456,7 +435,7 @@ public class ProctoringServiceImpl implements ProctoringService {
                 return;
             }
 
-            screenshotIn =  this.screenshotDAO
+            screenshotIn = this.screenshotDAO
                     .getImage(latestSSDataId, sessionUUID)
                     .getOrThrow();
 
@@ -506,12 +485,10 @@ public class ProctoringServiceImpl implements ProctoringService {
                     .getOrThrow();
 
             IOUtils.copy(screenshotIn, out);
+        } catch (IOException ioe) {
+            log.debug("Failed to stream image to client: {}", ioe.getMessage());
         } catch (final Exception e) {
-            if (e instanceof RuntimeException) {
-                throw (RuntimeException) e;
-            } else {
-                throw new RuntimeException(e);
-            }
+            log.warn("Failed to stream image to client: {}", e.getMessage());
         } finally {
             IOUtils.closeQuietly(screenshotIn);
         }
@@ -736,6 +713,11 @@ public class ProctoringServiceImpl implements ProctoringService {
                 throw new NoResourceFoundException(EntityType.SCREENSHOT_DATA, sessionUUID);
             }
         }
+    }
+
+    private void evictSessionAndCipherCache(final String sessionUUID) {
+        proctoringCacheService.evictSession(sessionUUID);
+        proctoringCacheService.evictSessionCipher(sessionUUID);
     }
 
 }
