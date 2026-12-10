@@ -9,7 +9,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.SelectProvider;
 import org.apache.ibatis.type.JdbcType;
 import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
+import ch.ethz.seb.sps.server.datalayer.batis.MyBatis3SelectModelAdapter;
 import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
 import org.mybatis.dynamic.sql.select.SelectDSL;
 import org.mybatis.dynamic.sql.select.render.SelectStatementProvider;
@@ -63,8 +63,7 @@ public interface GroupViewMapper {
     Collection<Long> selectIds(SelectStatementProvider selectStatement);
 
     default QueryExpressionDSL<MyBatis3SelectModelAdapter<GroupViewRecord>>.JoinSpecificationFinisher getGroupWithExamData() {
-        return SelectDSL.selectWithMapper(
-                        this::selectOne,
+        return SelectDSL.select(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectOne),
 
                         GroupRecordDynamicSqlSupport.id,
                         GroupRecordDynamicSqlSupport.uuid,
@@ -84,12 +83,11 @@ public interface GroupViewMapper {
                 .leftJoin(ExamRecordDynamicSqlSupport.examRecord)
                 .on(
                         GroupRecordDynamicSqlSupport.examId,
-                        SqlBuilder.equalTo(ExamRecordDynamicSqlSupport.id));
+                        SqlBuilder.isEqualTo(ExamRecordDynamicSqlSupport.id));
     }
 
     default QueryExpressionDSL<MyBatis3SelectModelAdapter<Collection<GroupViewRecord>>>.JoinSpecificationFinisher getGroupsWithExamData() {
-        return SelectDSL.selectWithMapper(
-                        this::selectMany,
+        return SelectDSL.select(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectMany),
 
                         GroupRecordDynamicSqlSupport.id,
                         GroupRecordDynamicSqlSupport.uuid,
@@ -109,19 +107,18 @@ public interface GroupViewMapper {
                 .leftJoin(ExamRecordDynamicSqlSupport.examRecord)
                 .on(
                         GroupRecordDynamicSqlSupport.examId,
-                        SqlBuilder.equalTo(ExamRecordDynamicSqlSupport.id));
+                        SqlBuilder.isEqualTo(ExamRecordDynamicSqlSupport.id));
     }
 
     default QueryExpressionDSL<MyBatis3SelectModelAdapter<Collection<Long>>>.JoinSpecificationFinisher getGroupIdsWithExamData() {
-        return SelectDSL.selectWithMapper(
-                        this::selectIds,
+        return SelectDSL.select(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectIds),
                         GroupRecordDynamicSqlSupport.id)
 
                 .from(GroupRecordDynamicSqlSupport.groupRecord)
                 .leftJoin(ExamRecordDynamicSqlSupport.examRecord)
                 .on(
                         GroupRecordDynamicSqlSupport.examId,
-                        SqlBuilder.equalTo(ExamRecordDynamicSqlSupport.id));
+                        SqlBuilder.isEqualTo(ExamRecordDynamicSqlSupport.id));
     }
 
 }

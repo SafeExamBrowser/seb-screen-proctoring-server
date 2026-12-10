@@ -1,28 +1,28 @@
 package ch.ethz.seb.sps.server.datalayer.batis.mapper;
 
-import java.sql.JDBCType;
 import jakarta.annotation.Generated;
+import java.sql.JDBCType;
+import org.mybatis.dynamic.sql.AliasableSqlTable;
 import org.mybatis.dynamic.sql.SqlColumn;
-import org.mybatis.dynamic.sql.SqlTable;
 
 public final class ScreenshotRecordDynamicSqlSupport {
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1277043+01:00", comments="Source Table: screenshot")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.669653+01:00", comments="Source Table: screenshot")
     public static final ScreenshotRecord screenshotRecord = new ScreenshotRecord();
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1277043+01:00", comments="Source field: screenshot.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.669653+01:00", comments="Source field: screenshot.id")
     public static final SqlColumn<Long> id = screenshotRecord.id;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1277043+01:00", comments="Source field: screenshot.image")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.669653+01:00", comments="Source field: screenshot.image")
     public static final SqlColumn<byte[]> image = screenshotRecord.image;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1277043+01:00", comments="Source Table: screenshot")
-    public static final class ScreenshotRecord extends SqlTable {
-        public final SqlColumn<Long> id = column("id", JDBCType.BIGINT);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.669653+01:00", comments="Source Table: screenshot")
+    public static final class ScreenshotRecord extends AliasableSqlTable<ScreenshotRecord> {
+        public final SqlColumn<Long> id = column("id", JDBCType.BIGINT).withJavaProperty("id");
 
-        public final SqlColumn<byte[]> image = column("image", JDBCType.BLOB);
+        public final SqlColumn<byte[]> image = column("image", JDBCType.BLOB).withJavaProperty("image");
 
         public ScreenshotRecord() {
-            super("screenshot");
+            super("screenshot", ScreenshotRecord::new);
         }
     }
 }

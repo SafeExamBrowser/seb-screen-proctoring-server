@@ -2,7 +2,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>ch.ethz.seb</groupId>
-    <artifactId>seb-screen-proctoring-service</artifactId>
+    <artifactId>seb-screen-proctoring-server</artifactId>
     <version>${revision}</version>
     <name>seb-screen-proctoring-service</name>
     <description>SEB screen proctoring service to collect and store screenshots from connecting SEB client</description>
@@ -86,7 +86,7 @@
         <dependency>
             <groupId>org.mybatis.dynamic-sql</groupId>
             <artifactId>mybatis-dynamic-sql</artifactId>
-            <version>1.2.1</version>
+            <version>2.0.0</version>
         </dependency>
         <dependency>
             <groupId>org.mybatis.spring.boot</groupId>

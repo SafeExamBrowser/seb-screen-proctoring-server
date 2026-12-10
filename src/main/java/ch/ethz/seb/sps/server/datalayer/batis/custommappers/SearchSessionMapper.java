@@ -1,9 +1,9 @@
 package ch.ethz.seb.sps.server.datalayer.batis.custommappers;
 
+import ch.ethz.seb.sps.server.datalayer.batis.MyBatis3SelectModelAdapter;
 import ch.ethz.seb.sps.server.datalayer.batis.mapper.SessionRecordDynamicSqlSupport;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.SelectProvider;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
 import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
 import org.mybatis.dynamic.sql.select.SelectDSL;
 import org.mybatis.dynamic.sql.select.render.SelectStatementProvider;
@@ -22,7 +22,7 @@ public interface SearchSessionMapper {
      * 
      * @return QueryExpressionDSL to add additional clauses if needed*/ 
     default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<Date>>> selectCreationTimesAsDates(){
-        return SelectDSL.selectDistinctWithMapper(this::selectDistinctCreationTimes, SessionRecordDynamicSqlSupport.creationTime)
+        return SelectDSL.selectDistinct(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectDistinctCreationTimes), SessionRecordDynamicSqlSupport.creationTime)
                 .from(SessionRecordDynamicSqlSupport.sessionRecord);
     }
 

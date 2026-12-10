@@ -189,7 +189,7 @@ public class AdminExamController extends ActivatableEntityController<Exam, Exam>
                         pageNumber,
                         pageSize,
                         sort,
-                        ScheduledDeleteRecordDynamicSqlSupport.scheduledDeleteRecord.tableNameAtRuntime(),
+                        ScheduledDeleteRecordDynamicSqlSupport.scheduledDeleteRecord.tableName(),
                         () -> scheduledDeleteDAO.allMatching(filterMap))
                 .getOrThrow();
     }

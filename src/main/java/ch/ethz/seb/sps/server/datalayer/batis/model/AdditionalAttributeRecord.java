@@ -3,22 +3,22 @@ package ch.ethz.seb.sps.server.datalayer.batis.model;
 import jakarta.annotation.Generated;
 
 public class AdditionalAttributeRecord {
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1322492+01:00", comments="Source field: additional_attribute.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6747797+01:00", comments="Source field: additional_attribute.id")
     private Long id;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1322492+01:00", comments="Source field: additional_attribute.entity_type")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6747797+01:00", comments="Source field: additional_attribute.entity_type")
     private String entityType;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1322492+01:00", comments="Source field: additional_attribute.entity_id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6747797+01:00", comments="Source field: additional_attribute.entity_id")
     private Long entityId;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1322492+01:00", comments="Source field: additional_attribute.name")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6747797+01:00", comments="Source field: additional_attribute.name")
     private String name;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1322492+01:00", comments="Source field: additional_attribute.value")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6747797+01:00", comments="Source field: additional_attribute.value")
     private String value;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1322492+01:00", comments="Source Table: additional_attribute")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6747797+01:00", comments="Source Table: additional_attribute")
     public AdditionalAttributeRecord(Long id, String entityType, Long entityId, String name, String value) {
         this.id = id;
         this.entityType = entityType;
@@ -27,33 +27,63 @@ public class AdditionalAttributeRecord {
         this.value = value;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1322492+01:00", comments="Source field: additional_attribute.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6747797+01:00", comments="Source Table: additional_attribute")
+    public AdditionalAttributeRecord() {
+        super();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6747797+01:00", comments="Source field: additional_attribute.id")
     public Long getId() {
         return id;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1322492+01:00", comments="Source field: additional_attribute.entity_type")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6747797+01:00", comments="Source field: additional_attribute.id")
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6747797+01:00", comments="Source field: additional_attribute.entity_type")
     public String getEntityType() {
         return entityType;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1322492+01:00", comments="Source field: additional_attribute.entity_id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6747797+01:00", comments="Source field: additional_attribute.entity_type")
+    public void setEntityType(String entityType) {
+        this.entityType = entityType == null ? null : entityType.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6747797+01:00", comments="Source field: additional_attribute.entity_id")
     public Long getEntityId() {
         return entityId;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1322492+01:00", comments="Source field: additional_attribute.name")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6747797+01:00", comments="Source field: additional_attribute.entity_id")
+    public void setEntityId(Long entityId) {
+        this.entityId = entityId;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6747797+01:00", comments="Source field: additional_attribute.name")
     public String getName() {
         return name;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1322492+01:00", comments="Source field: additional_attribute.value")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6747797+01:00", comments="Source field: additional_attribute.name")
+    public void setName(String name) {
+        this.name = name == null ? null : name.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6747797+01:00", comments="Source field: additional_attribute.value")
     public String getValue() {
         return value;
     }
 
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6747797+01:00", comments="Source field: additional_attribute.value")
+    public void setValue(String value) {
+        this.value = value == null ? null : value.trim();
+    }
+
     @Override
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1322492+01:00", comments="Source Table: additional_attribute")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6747797+01:00", comments="Source Table: additional_attribute")
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append(getClass().getSimpleName());
@@ -69,7 +99,7 @@ public class AdditionalAttributeRecord {
     }
 
     @Override
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1322492+01:00", comments="Source Table: additional_attribute")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6757915+01:00", comments="Source Table: additional_attribute")
     public boolean equals(Object that) {
         if (this == that) {
             return true;
@@ -89,7 +119,7 @@ public class AdditionalAttributeRecord {
     }
 
     @Override
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1322492+01:00", comments="Source Table: additional_attribute")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6757915+01:00", comments="Source Table: additional_attribute")
     public int hashCode() {
         final int prime = 31;
         int result = 1;

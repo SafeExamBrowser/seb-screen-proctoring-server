@@ -22,7 +22,6 @@ import java.util.stream.Collectors;
 import ch.ethz.seb.sps.server.datalayer.dao.EntityPrivilegeChangeEvent;
 import org.mybatis.dynamic.sql.SqlBuilder;
 import org.mybatis.dynamic.sql.select.SelectDSL;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -33,6 +32,7 @@ import ch.ethz.seb.sps.domain.api.API.PrivilegeType;
 import ch.ethz.seb.sps.domain.model.EntityKey;
 import ch.ethz.seb.sps.domain.model.EntityType;
 import ch.ethz.seb.sps.domain.model.user.EntityPrivilege;
+import ch.ethz.seb.sps.server.datalayer.batis.MyBatis3SelectModelAdapter;
 import ch.ethz.seb.sps.server.datalayer.batis.custommappers.EntityPrivilegeIdMapper;
 import ch.ethz.seb.sps.server.datalayer.batis.mapper.EntityPrivilegeRecordDynamicSqlSupport;
 import ch.ethz.seb.sps.server.datalayer.batis.mapper.EntityPrivilegeRecordMapper;
@@ -65,11 +65,9 @@ public class EntityPrivilegeDAOBatis implements EntityPrivilegeDAO {
     public Result<Collection<EntityPrivilege>> getEntityPrivileges(final EntityType entityType, final Long entityId) {
         return Result.tryCatch(() -> {
 
-            return this.entityPrivilegeRecordMapper.selectByExample()
+            return this.entityPrivilegeRecordMapper.select(c -> c
                     .where(EntityPrivilegeRecordDynamicSqlSupport.entityType, SqlBuilder.isEqualTo(entityType.name()))
-                    .and(EntityPrivilegeRecordDynamicSqlSupport.entityId, SqlBuilder.isEqualTo(entityId))
-                    .build()
-                    .execute()
+                    .and(EntityPrivilegeRecordDynamicSqlSupport.entityId, SqlBuilder.isEqualTo(entityId)))
                     .stream()
                     .map(this::toDomainObject)
                     .collect(Collectors.toList());
@@ -85,8 +83,8 @@ public class EntityPrivilegeDAOBatis implements EntityPrivilegeDAO {
 
         return Result.tryCatch(() -> {
 
-            final List<Long> result = SelectDSL.selectWithMapper(
-                    this.entityPrivilegeIdMapper::selectIds,
+            final List<Long> result = SelectDSL.select(
+                    selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this.entityPrivilegeIdMapper::selectIds),
                     EntityPrivilegeRecordDynamicSqlSupport.entityId)
                     .from(EntityPrivilegeRecordDynamicSqlSupport.entityPrivilegeRecord)
                     .where(EntityPrivilegeRecordDynamicSqlSupport.entityType, SqlBuilder.isEqualTo(entityType.name()))
@@ -101,10 +99,8 @@ public class EntityPrivilegeDAOBatis implements EntityPrivilegeDAO {
     @Override
     public Result<Collection<EntityPrivilege>> getEntityPrivilegesForUser(final String userUUID) {
         return Result.tryCatch(() -> {
-            return this.entityPrivilegeRecordMapper.selectByExample()
-                    .where(EntityPrivilegeRecordDynamicSqlSupport.userUuid, SqlBuilder.isEqualTo(userUUID))
-                    .build()
-                    .execute()
+            return this.entityPrivilegeRecordMapper.select(c -> c
+                    .where(EntityPrivilegeRecordDynamicSqlSupport.userUuid, SqlBuilder.isEqualTo(userUUID)))
                     .stream()
                     .map(this::toDomainObject)
                     .collect(Collectors.toList());
@@ -131,7 +127,8 @@ public class EntityPrivilegeDAOBatis implements EntityPrivilegeDAO {
 
             // if we have duplication then just return thr existing one
             if (ids != null && !ids.isEmpty()) {
-                return this.entityPrivilegeRecordMapper.selectByPrimaryKey(ids.get(0));
+                return this.entityPrivilegeRecordMapper.selectByPrimaryKey(ids.get(0))
+                        .orElseThrow(() -> new NoResourceFoundException(EntityType.ENTITY_PRIVILEGE, String.valueOf(ids.get(0))));
             }
 
             final EntityPrivilegeRecord entityPrivilegeRecord = new EntityPrivilegeRecord(
@@ -170,12 +167,10 @@ public class EntityPrivilegeDAOBatis implements EntityPrivilegeDAO {
                         "for entityType: " + entityType + " and id: " + entityId + " and userId: " + userUUID);
             }
 
-            this.entityPrivilegeRecordMapper.deleteByExample()
+            this.entityPrivilegeRecordMapper.delete(c -> c
                     .where(EntityPrivilegeRecordDynamicSqlSupport.entityType, SqlBuilder.isEqualTo(entityType.name()))
                     .and(EntityPrivilegeRecordDynamicSqlSupport.entityId, SqlBuilder.isEqualTo(entityId))
-                    .and(EntityPrivilegeRecordDynamicSqlSupport.userUuid, SqlBuilder.isEqualTo(userUUID))
-                    .build()
-                    .execute();
+                    .and(EntityPrivilegeRecordDynamicSqlSupport.userUuid, SqlBuilder.isEqualTo(userUUID)));
 
             applicationEventPublisher.publishEvent(new EntityPrivilegeChangeEvent(entityType, entityId));
             return new EntityKey(ids.get(0), EntityType.ENTITY_PRIVILEGE);
@@ -201,10 +196,8 @@ public class EntityPrivilegeDAOBatis implements EntityPrivilegeDAO {
                 return Collections.emptyList();
             }
 
-            this.entityPrivilegeRecordMapper.deleteByExample()
-                    .where(EntityPrivilegeRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.entityPrivilegeRecordMapper.delete(c -> c
+                    .where(EntityPrivilegeRecordDynamicSqlSupport.id, isIn(ids)));
 
             applicationEventPublisher.publishEvent(new EntityPrivilegeChangeEvent(entityType, entityId));
 
@@ -219,13 +212,9 @@ public class EntityPrivilegeDAOBatis implements EntityPrivilegeDAO {
     public void updatePrivilege(Long epId, PrivilegeType privilegeType) {
        try {
 
-           UpdateDSL.updateWithMapper(
-                   this.entityPrivilegeRecordMapper::update,
-                           EntityPrivilegeRecordDynamicSqlSupport.entityPrivilegeRecord)
+           this.entityPrivilegeRecordMapper.update(c -> c
                    .set(EntityPrivilegeRecordDynamicSqlSupport.privileges).equalTo(privilegeType.flag)
-                   .where(id, isEqualTo(epId))
-                   .build()
-                   .execute();
+                   .where(EntityPrivilegeRecordDynamicSqlSupport.id, isEqualTo(epId)));
 
        } catch (Exception e) {
            log.warn(
@@ -244,13 +233,9 @@ public class EntityPrivilegeDAOBatis implements EntityPrivilegeDAO {
                 return;
             }
 
-            UpdateDSL.updateWithMapper(
-                            this.entityPrivilegeRecordMapper::update,
-                            EntityPrivilegeRecordDynamicSqlSupport.entityPrivilegeRecord)
+            this.entityPrivilegeRecordMapper.update(c -> c
                     .set(EntityPrivilegeRecordDynamicSqlSupport.privileges).equalTo(privilegeType.flag)
-                    .where(id, isIn(epIds))
-                    .build()
-                    .execute();
+                    .where(EntityPrivilegeRecordDynamicSqlSupport.id, isIn(epIds)));
 
         } catch (Exception e) {
             log.warn(
@@ -266,10 +251,8 @@ public class EntityPrivilegeDAOBatis implements EntityPrivilegeDAO {
     public void deleteAllPrivilegesForUser(String user_uuid) {
         try {
 
-            this.entityPrivilegeRecordMapper.deleteByExample()
-                    .where(EntityPrivilegeRecordDynamicSqlSupport.userUuid, SqlBuilder.isEqualTo(user_uuid))
-                    .build()
-                    .execute();
+            this.entityPrivilegeRecordMapper.delete(c -> c
+                    .where(EntityPrivilegeRecordDynamicSqlSupport.userUuid, SqlBuilder.isEqualTo(user_uuid)));
             
         } catch (Exception e) {
             log.warn(

@@ -19,6 +19,7 @@ import java.sql.Date;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import ch.ethz.seb.sps.server.datalayer.batis.MyBatis3SelectModelAdapter;
 import ch.ethz.seb.sps.server.datalayer.batis.custommappers.SearchSessionMapper;
 import ch.ethz.seb.sps.server.datalayer.batis.mapper.*;
 import ch.ethz.seb.sps.server.datalayer.dao.*;
@@ -27,9 +28,7 @@ import ch.ethz.seb.sps.utils.Cryptor;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
 import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -126,10 +125,8 @@ public class SessionDAOBatis implements SessionDAO {
             }
 
             return this.sessionRecordMapper
-                    .selectByExample()
-                    .where(SessionRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+                    .select(c -> c
+                            .where(SessionRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(this::toDomainModel)
                     .collect(Collectors.toList());
@@ -140,11 +137,9 @@ public class SessionDAOBatis implements SessionDAO {
     @Transactional(readOnly = true)
     public Result<Collection<String>> allLiveSessionUUIDsByGroupId(final Long groupId) {
         return Result.tryCatch(() -> {
-            return this.sessionRecordMapper.selectByExample()
+            return this.sessionRecordMapper.select(c -> c
                     .where(SessionRecordDynamicSqlSupport.groupId, SqlBuilder.isEqualTo(groupId))
-                    .and(SessionRecordDynamicSqlSupport.terminationTime, SqlBuilder.isNull())
-                    .build()
-                    .execute()
+                    .and(SessionRecordDynamicSqlSupport.terminationTime, SqlBuilder.isNull()))
                     .stream()
                     .map(SessionRecord::getUuid)
                     .collect(Collectors.toList());
@@ -155,10 +150,8 @@ public class SessionDAOBatis implements SessionDAO {
     @Transactional(readOnly = true)
     public Result<Collection<String>> allSessionUUIDsByGroupId(final Long groupId) {
         return Result.tryCatch(() -> {
-            return this.sessionRecordMapper.selectByExample()
-                    .where(SessionRecordDynamicSqlSupport.groupId, SqlBuilder.isEqualTo(groupId))
-                    .build()
-                    .execute()
+            return this.sessionRecordMapper.select(c -> c
+                    .where(SessionRecordDynamicSqlSupport.groupId, SqlBuilder.isEqualTo(groupId)))
                     .stream()
                     .map(SessionRecord::getUuid)
                     .collect(Collectors.toList());
@@ -169,21 +162,17 @@ public class SessionDAOBatis implements SessionDAO {
     @Transactional(readOnly = true)
     public Result<Long> allLiveSessionCount(final Long groupId) {
         return Result.tryCatch(() -> this.sessionRecordMapper
-                .countByExample()
-                .where(SessionRecordDynamicSqlSupport.groupId, SqlBuilder.isEqualTo(groupId))
-                .and(SessionRecordDynamicSqlSupport.terminationTime, SqlBuilder.isNull())
-                .build()
-                .execute());
+                .count(c -> c
+                        .where(SessionRecordDynamicSqlSupport.groupId, SqlBuilder.isEqualTo(groupId))
+                        .and(SessionRecordDynamicSqlSupport.terminationTime, SqlBuilder.isNull())));
     }
 
     @Override
     @Transactional(readOnly = true)
     public Result<Long> allSessionCount(final Long groupId) {
         return Result.tryCatch(() -> {
-            return this.sessionRecordMapper.countByExample()
-                    .where(SessionRecordDynamicSqlSupport.groupId, SqlBuilder.isEqualTo(groupId))
-                    .build()
-                    .execute();
+            return this.sessionRecordMapper.count(c -> c
+                    .where(SessionRecordDynamicSqlSupport.groupId, SqlBuilder.isEqualTo(groupId)));
         });
     }
 
@@ -277,10 +266,8 @@ public class SessionDAOBatis implements SessionDAO {
             }
 
             if (idsForUpdate != null && !idsForUpdate.isEmpty()) {
-                return sessionRecordMapper.selectByExample()
-                        .where(SessionRecordDynamicSqlSupport.id, isIn(idsForUpdate))
-                        .build()
-                        .execute()
+                return sessionRecordMapper.select(c -> c
+                        .where(SessionRecordDynamicSqlSupport.id, isIn(idsForUpdate)))
                         .stream()
                         .map(SessionRecord::getUuid)
                         .collect(Collectors.toList());
@@ -316,9 +303,8 @@ public class SessionDAOBatis implements SessionDAO {
                     ? filterMap.getString(API.PARAM_SESSION_ID)
                     : filterMap.getString(Domain.SESSION.ATTR_UUID);
 
-            QueryExpressionDSL<MyBatis3SelectModelAdapter<List<SessionRecord>>>.QueryExpressionWhereBuilder queryBuilder =
-                    this.sessionRecordMapper
-                            .selectByExample()
+            return this.sessionRecordMapper.select(c -> {
+                final var queryBuilder = c
                             .where(
                                     SessionRecordDynamicSqlSupport.terminationTime,
                                     (active != null) ? active ? SqlBuilder.isNull() : SqlBuilder.isNotNull()
@@ -351,26 +337,25 @@ public class SessionDAOBatis implements SessionDAO {
                                             ? Collections.emptyList()
                                             : prePredicated));
 
-            // group constraint
-            if (groupPKs != null) {
-                if (groupPKs.contains(Constants.LIST_SEPARATOR)) {
-                    final List<Long> pksAsList = Arrays
-                            .stream(StringUtils.split(groupPKs, Constants.LIST_SEPARATOR))
-                            .map(Long::parseLong)
-                            .collect(Collectors.toList());
-                    queryBuilder = queryBuilder.and(
-                            SessionRecordDynamicSqlSupport.groupId,
-                            SqlBuilder.isInWhenPresent(pksAsList));
-                } else {
-                    queryBuilder = queryBuilder.and(
-                            SessionRecordDynamicSqlSupport.groupId,
-                            SqlBuilder.isEqualToWhenPresent(Long.parseLong(groupPKs)));
+                // group constraint
+                if (groupPKs != null) {
+                    if (groupPKs.contains(Constants.LIST_SEPARATOR)) {
+                        final List<Long> pksAsList = Arrays
+                                .stream(StringUtils.split(groupPKs, Constants.LIST_SEPARATOR))
+                                .map(Long::parseLong)
+                                .collect(Collectors.toList());
+                        queryBuilder.and(
+                                SessionRecordDynamicSqlSupport.groupId,
+                                SqlBuilder.isInWhenPresent(pksAsList));
+                    } else {
+                        queryBuilder.and(
+                                SessionRecordDynamicSqlSupport.groupId,
+                                SqlBuilder.isEqualToWhenPresent(Long.parseLong(groupPKs)));
+                    }
                 }
-            }
 
-            return queryBuilder
-                    .build()
-                    .execute()
+                return queryBuilder;
+            })
                     .stream()
                     .map(this::toDomainModel)
                     .collect(Collectors.toList());
@@ -519,10 +504,8 @@ public class SessionDAOBatis implements SessionDAO {
                 if (!allPKs.isEmpty()) {
                     // delete only the none erroring ones and throw an exception to skip the session deletion
                     this.screenshotDataRecordMapper
-                            .deleteByExample()
-                            .where(ScreenshotDataRecordDynamicSqlSupport.id, isIn(allPKs))
-                            .build()
-                            .execute();
+                            .delete(c -> c
+                                    .where(ScreenshotDataRecordDynamicSqlSupport.id, isIn(allPKs)));
                 }
 
                 // indicates the error to the caller and stop processing the session deletion
@@ -537,16 +520,14 @@ public class SessionDAOBatis implements SessionDAO {
             } else {
                 // delete all screenshot meta data
                 this.screenshotDataRecordMapper
-                        .deleteByExample()
-                        .where(ScreenshotDataRecordDynamicSqlSupport.id, isIn(allPKs))
-                        .build()
-                        .execute();
+                        .delete(c -> c
+                                .where(ScreenshotDataRecordDynamicSqlSupport.id, isIn(allPKs)));
             }
         }
 
         // overwrite the session row before deletion
         try {
-            UpdateDSL.updateWithMapper(this.sessionRecordMapper::update, sessionRecord)
+            this.sessionRecordMapper.update(c -> c
                     .set(clientName).equalTo(OVERWRITE)
                     .set(clientIp).equalTo("0.0.0.0")
                     .set(clientMachineName).equalTo(OVERWRITE)
@@ -557,9 +538,7 @@ public class SessionDAOBatis implements SessionDAO {
                     .set(creationTime).equalTo(0L)
                     .set(encryptionKey).equalTo(OVERWRITE)
                     .set(storeEncryptionKey).equalTo(OVERWRITE)
-                    .where(id, isEqualTo(pk))
-                    .build()
-                    .execute();
+                    .where(id, isEqualTo(pk)));
         } catch (Exception e) {
             log.warn("Failed to overwrite session data for session: {} cause: {}", sessionUUID, e.getMessage());
         }
@@ -586,12 +565,10 @@ public class SessionDAOBatis implements SessionDAO {
 
             final long now = Utils.getMillisecondsNow();
 
-            UpdateDSL.updateWithMapper(this.sessionRecordMapper::update, sessionRecord)
+            this.sessionRecordMapper.update(c -> c
                     .set(lastUpdateTime).equalTo(now)
                     .set(terminationTime).equalTo(now)
-                    .where(id, isIn(pks))
-                    .build()
-                    .execute();
+                    .where(id, isIn(pks)));
 
             return pks.stream()
                     .map(pk -> new EntityKey(pk, EntityType.SESSION))
@@ -614,19 +591,20 @@ public class SessionDAOBatis implements SessionDAO {
                 throw new BadRequestException("session save", "no session with uuid: " + data.uuid + "found");
             }
 
-            UpdateDSL.updateWithMapper(this.sessionRecordMapper::update, sessionRecord)
+            final Long sessionPK = pk;
+            this.sessionRecordMapper.update(c -> c
                     .set(imageFormat).equalTo(data.imageFormat.code)
-                    .set(clientName).equalTo(data.clientName)
-                    .set(clientIp).equalTo(data.clientIP)
-                    .set(clientMachineName).equalTo(data.clientMachineName)
-                    .set(clientOsName).equalTo(data.clientOSName)
-                    .set(clientVersion).equalTo(data.clientVersion)
+                    .set(clientName).equalToOrNull(data.clientName)
+                    .set(clientIp).equalToOrNull(data.clientIP)
+                    .set(clientMachineName).equalToOrNull(data.clientMachineName)
+                    .set(clientOsName).equalToOrNull(data.clientOSName)
+                    .set(clientVersion).equalToOrNull(data.clientVersion)
                     .set(lastUpdateTime).equalTo(now)
-                    .where(id, isEqualTo(pk))
-                    .build()
-                    .execute();
+                    .where(id, isEqualTo(sessionPK)));
 
-            return this.sessionRecordMapper.selectByPrimaryKey(pk);
+            return this.sessionRecordMapper
+                    .selectByPrimaryKey(sessionPK)
+                    .orElseThrow(() -> new NoResourceFoundException(EntityType.SESSION, String.valueOf(sessionPK)));
         })
                 .map(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -640,12 +618,10 @@ public class SessionDAOBatis implements SessionDAO {
 
                     final long now = Utils.getMillisecondsNow();
 
-                    UpdateDSL.updateWithMapper(this.sessionRecordMapper::update, sessionRecord)
+                    this.sessionRecordMapper.update(c -> c
                             .set(lastUpdateTime).equalTo(now)
-                            .set(terminationTime).equalTo(() -> active ? null : now)
-                            .where(id, isEqualTo(pk))
-                            .build()
-                            .execute();
+                            .set(terminationTime).equalToOrNull(active ? null : now)
+                            .where(id, isEqualTo(pk)));
 
                     return entityKey;
                 });
@@ -659,12 +635,10 @@ public class SessionDAOBatis implements SessionDAO {
         
                     final long now = Utils.getMillisecondsNow();
         
-                    UpdateDSL.updateWithMapper(this.sessionRecordMapper::update, sessionRecord)
+                    this.sessionRecordMapper.update(c -> c
                             .set(lastUpdateTime).equalTo(now)
-                            .set(terminationTime).equalTo(() -> termination_time)
-                            .where(id, isEqualTo(pk))
-                            .build()
-                            .execute();
+                            .set(terminationTime).equalToOrNull(termination_time)
+                            .where(id, isEqualTo(pk)));
         
                     return pk;
                 });
@@ -678,11 +652,9 @@ public class SessionDAOBatis implements SessionDAO {
                 return Collections.emptyList();
             }
             
-            return sessionRecordMapper.selectByExample()
+            return sessionRecordMapper.select(c -> c
                     .where(SessionRecordDynamicSqlSupport.terminationTime, SqlBuilder.isNotNull())
-                    .and( SessionRecordDynamicSqlSupport.uuid, SqlBuilder.isIn(sessionUUIDs))
-                    .build()
-                    .execute()
+                    .and( SessionRecordDynamicSqlSupport.uuid, SqlBuilder.isIn(sessionUUIDs)))
                     .stream()
                     .map(SessionRecord::getUuid)
                     .toList();
@@ -697,10 +669,8 @@ public class SessionDAOBatis implements SessionDAO {
                 return Collections.emptyList();
             }
 
-            return sessionRecordMapper.selectByExample()
-                    .where(clientName, SqlBuilder.isLike(Utils.toSQLWildcard(searchName)))
-                    .build()
-                    .execute()
+            return sessionRecordMapper.select(c -> c
+                    .where(clientName, SqlBuilder.isLike(Utils.toSQLWildcard(searchName))))
                     .stream()
                     .map(this::toDomainModel)
                     .toList();
@@ -720,11 +690,9 @@ public class SessionDAOBatis implements SessionDAO {
         }
 
         return this.sessionRecordMapper
-                .countByExample()
-                .where(SessionRecordDynamicSqlSupport.id, isEqualTo(pk))
-                .and(SessionRecordDynamicSqlSupport.terminationTime, SqlBuilder.isNull())
-                .build()
-                .execute() > 0;
+                .count(c -> c
+                        .where(SessionRecordDynamicSqlSupport.id, isEqualTo(pk))
+                        .and(SessionRecordDynamicSqlSupport.terminationTime, SqlBuilder.isNull())) > 0;
     }
 
     @Override
@@ -734,12 +702,10 @@ public class SessionDAOBatis implements SessionDAO {
 
             final long now = Utils.getMillisecondsNow();
 
-            UpdateDSL.updateWithMapper(this.sessionRecordMapper::update, sessionRecord)
+            this.sessionRecordMapper.update(c -> c
                     .set(lastUpdateTime).equalTo(now)
                     .set(terminationTime).equalTo(now)
-                    .where(uuid, isEqualTo(sessionUUID))
-                    .build()
-                    .execute();
+                    .where(uuid, isEqualTo(sessionUUID)));
 
             return sessionUUID;
         })
@@ -750,34 +716,32 @@ public class SessionDAOBatis implements SessionDAO {
     @Transactional(readOnly = true)
     public Long getNumberOfScreenshots(final String uuid, final FilterMap filterMap) {
 
-        QueryExpressionDSL<MyBatis3SelectModelAdapter<Long>>.QueryExpressionWhereBuilder queryBuilder =
-                this.screenshotDataRecordMapper
-                        .countByExample()
-                        .where(ScreenshotDataRecordDynamicSqlSupport.sessionUuid, isEqualTo(uuid));
+        return this.screenshotDataRecordMapper.count(c -> {
+            final var queryBuilder = c
+                    .where(ScreenshotDataRecordDynamicSqlSupport.sessionUuid, isEqualTo(uuid));
 
-        // meta data constraint
-        final ScreenshotMetadataType[] metaData = API.ScreenshotMetadataType.values();
-        for (final ScreenshotMetadataType mc : metaData) {
-            final String sqlWildcard = filterMap.getSQLWildcard(mc.parameterName);
-            if (sqlWildcard == null) {
-                continue;
+            // meta data constraint
+            final ScreenshotMetadataType[] metaData = API.ScreenshotMetadataType.values();
+            for (final ScreenshotMetadataType mc : metaData) {
+                final String sqlWildcard = filterMap.getSQLWildcard(mc.parameterName);
+                if (sqlWildcard == null) {
+                    continue;
+                }
+
+                final String value =
+                        Constants.PERCENTAGE_STRING +
+                        Constants.DOUBLE_QUOTE +
+                        mc.parameterName +
+                        Constants.DOUBLE_QUOTE +
+                        sqlWildcard;
+
+                queryBuilder.and(
+                        ScreenshotDataRecordDynamicSqlSupport.metaData,
+                        SqlBuilder.isLike(value));
             }
 
-            final String value =
-                    Constants.PERCENTAGE_STRING +
-                    Constants.DOUBLE_QUOTE +
-                    mc.parameterName +
-                    Constants.DOUBLE_QUOTE +
-                    sqlWildcard;
-
-            queryBuilder = queryBuilder.and(
-                    ScreenshotDataRecordDynamicSqlSupport.metaData,
-                    SqlBuilder.isLike(value));
-        }
-
-        return queryBuilder
-                .build()
-                .execute();
+            return queryBuilder;
+        });
     }
 
     @Override
@@ -806,23 +770,17 @@ public class SessionDAOBatis implements SessionDAO {
     private Result<SessionRecord> recordByPK(final Long pk) {
         return Result.tryCatch(() -> {
 
-            final SessionRecord selectByPrimaryKey = this.sessionRecordMapper.selectByPrimaryKey(pk);
-
-            if (selectByPrimaryKey == null) {
-                throw new NoResourceFoundException(EntityType.SESSION, String.valueOf(pk));
-            }
-
-            return selectByPrimaryKey;
+            return this.sessionRecordMapper
+                    .selectByPrimaryKey(pk)
+                    .orElseThrow(() -> new NoResourceFoundException(EntityType.SESSION, String.valueOf(pk)));
         });
     }
 
     private Result<SessionRecord> recordByUUID(final String uuid) {
         return Result.tryCatch(() -> {
 
-            final List<SessionRecord> execute = this.sessionRecordMapper.selectByExample()
-                    .where(SessionRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualTo(uuid))
-                    .build()
-                    .execute();
+            final List<SessionRecord> execute = this.sessionRecordMapper.select(c -> c
+                    .where(SessionRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualTo(uuid)));
 
             if (execute == null || execute.isEmpty()) {
                 throw new NoResourceFoundException(EntityType.SESSION, uuid);
@@ -869,12 +827,10 @@ public class SessionDAOBatis implements SessionDAO {
 
     private void checkUniqueUUID(final String uuid) {
         if (uuid != null) {
-            final Long count = this.sessionRecordMapper.countByExample()
-                    .where(SessionRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualTo(uuid))
-                    .build()
-                    .execute();
+            final long count = this.sessionRecordMapper.count(c -> c
+                    .where(SessionRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualTo(uuid)));
 
-            if (count != null && count > 0) {
+            if (count > 0) {
                 throw new DuplicateEntityException(EntityType.SESSION, Domain.SESSION.ATTR_UUID,
                         "UUID exists already");
             }

@@ -3,22 +3,22 @@ package ch.ethz.seb.sps.server.datalayer.batis.model;
 import jakarta.annotation.Generated;
 
 public class ScreenshotDataRecord {
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1199036+01:00", comments="Source field: screenshot_data.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6622529+01:00", comments="Source field: screenshot_data.id")
     private Long id;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1205604+01:00", comments="Source field: screenshot_data.session_uuid")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6622529+01:00", comments="Source field: screenshot_data.session_uuid")
     private String sessionUuid;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1205604+01:00", comments="Source field: screenshot_data.timestamp")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6622529+01:00", comments="Source field: screenshot_data.timestamp")
     private Long timestamp;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1205604+01:00", comments="Source field: screenshot_data.image_format")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6622529+01:00", comments="Source field: screenshot_data.image_format")
     private Integer imageFormat;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1205604+01:00", comments="Source field: screenshot_data.meta_data")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6622529+01:00", comments="Source field: screenshot_data.meta_data")
     private String metaData;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1199036+01:00", comments="Source Table: screenshot_data")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6622529+01:00", comments="Source Table: screenshot_data")
     public ScreenshotDataRecord(Long id, String sessionUuid, Long timestamp, Integer imageFormat, String metaData) {
         this.id = id;
         this.sessionUuid = sessionUuid;
@@ -27,33 +27,63 @@ public class ScreenshotDataRecord {
         this.metaData = metaData;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1199036+01:00", comments="Source field: screenshot_data.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6622529+01:00", comments="Source Table: screenshot_data")
+    public ScreenshotDataRecord() {
+        super();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6622529+01:00", comments="Source field: screenshot_data.id")
     public Long getId() {
         return id;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1205604+01:00", comments="Source field: screenshot_data.session_uuid")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6622529+01:00", comments="Source field: screenshot_data.id")
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6622529+01:00", comments="Source field: screenshot_data.session_uuid")
     public String getSessionUuid() {
         return sessionUuid;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1205604+01:00", comments="Source field: screenshot_data.timestamp")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6622529+01:00", comments="Source field: screenshot_data.session_uuid")
+    public void setSessionUuid(String sessionUuid) {
+        this.sessionUuid = sessionUuid == null ? null : sessionUuid.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6622529+01:00", comments="Source field: screenshot_data.timestamp")
     public Long getTimestamp() {
         return timestamp;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1205604+01:00", comments="Source field: screenshot_data.image_format")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6622529+01:00", comments="Source field: screenshot_data.timestamp")
+    public void setTimestamp(Long timestamp) {
+        this.timestamp = timestamp;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6622529+01:00", comments="Source field: screenshot_data.image_format")
     public Integer getImageFormat() {
         return imageFormat;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1205604+01:00", comments="Source field: screenshot_data.meta_data")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6622529+01:00", comments="Source field: screenshot_data.image_format")
+    public void setImageFormat(Integer imageFormat) {
+        this.imageFormat = imageFormat;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6622529+01:00", comments="Source field: screenshot_data.meta_data")
     public String getMetaData() {
         return metaData;
     }
 
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6622529+01:00", comments="Source field: screenshot_data.meta_data")
+    public void setMetaData(String metaData) {
+        this.metaData = metaData == null ? null : metaData.trim();
+    }
+
     @Override
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1205604+01:00", comments="Source Table: screenshot_data")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6622529+01:00", comments="Source Table: screenshot_data")
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append(getClass().getSimpleName());
@@ -69,7 +99,7 @@ public class ScreenshotDataRecord {
     }
 
     @Override
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1205604+01:00", comments="Source Table: screenshot_data")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6632603+01:00", comments="Source Table: screenshot_data")
     public boolean equals(Object that) {
         if (this == that) {
             return true;
@@ -89,7 +119,7 @@ public class ScreenshotDataRecord {
     }
 
     @Override
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1205604+01:00", comments="Source Table: screenshot_data")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6632603+01:00", comments="Source Table: screenshot_data")
     public int hashCode() {
         final int prime = 31;
         int result = 1;

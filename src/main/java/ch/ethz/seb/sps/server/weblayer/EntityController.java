@@ -158,7 +158,7 @@ public abstract class EntityController<T extends Entity, M extends Entity> {
                 pageNumber,
                 pageSize,
                 sort,
-                getSQLTableOfEntity().tableNameAtRuntime(),
+                getSQLTableOfEntity().tableName(),
                 () -> getAll(filterMap, readPrivilegedPredication))
                 .getOrThrow();
     }

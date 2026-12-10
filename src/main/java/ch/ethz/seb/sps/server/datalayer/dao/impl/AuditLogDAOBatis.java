@@ -14,7 +14,7 @@ import static org.mybatis.dynamic.sql.SqlBuilder.isIn;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -131,11 +131,8 @@ public class AuditLogDAOBatis implements AuditLogDAO {
     @Override
     public Result<AuditLog> byPK(final Long id) {
         return Result.tryCatch(() -> {
-            final AuditLogRecord auditLogRecord = this.auditLogRecordMapper.selectByPrimaryKey(id);
-
-            if (auditLogRecord == null) {
-                throw new NoResourceFoundException(EntityType.AUDIT_LOG, String.valueOf(id));
-            }
+            final AuditLogRecord auditLogRecord = this.auditLogRecordMapper.selectByPrimaryKey(id)
+                    .orElseThrow(() -> new NoResourceFoundException(EntityType.AUDIT_LOG, String.valueOf(id)));
 
             return toDomainModel(auditLogRecord);
         });
@@ -147,7 +144,7 @@ public class AuditLogDAOBatis implements AuditLogDAO {
             final List<AuditLog> result = pks
                     .stream()
                     .map(this.auditLogRecordMapper::selectByPrimaryKey)
-                    .filter(Objects::nonNull)
+                    .flatMap(Optional::stream)
                     .map(this::toDomainModel)
                     .collect(Collectors.toList());
 
@@ -187,10 +184,8 @@ public class AuditLogDAOBatis implements AuditLogDAO {
                 return Collections.emptyList();
             }
 
-            this.auditLogRecordMapper.deleteByExample()
-                    .where(AuditLogRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.auditLogRecordMapper
+                    .delete(c -> c.where(AuditLogRecordDynamicSqlSupport.id, isIn(ids)));
 
             return ids.stream()
                     .map(id -> new EntityKey(id, EntityType.AUDIT_LOG))
@@ -209,8 +204,7 @@ public class AuditLogDAOBatis implements AuditLogDAO {
             final Long toTime = filterMap.getLong(API.PARAM_TO_TIME);
 
             final List<AuditLog> result = this.auditLogRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             AuditLogRecordDynamicSqlSupport.timestamp,
                             SqlBuilder.isGreaterThanOrEqualToWhenPresent(fromTime))
                     .and(
@@ -218,9 +212,7 @@ public class AuditLogDAOBatis implements AuditLogDAO {
                             SqlBuilder.isLessThanWhenPresent(toTime))
                     .and(
                             AuditLogRecordDynamicSqlSupport.userUuid,
-                            isEqualToWhenPresent(filterMap.getSQLWildcard(Domain.AUDIT_LOG.ATTR_USER_UUID)))
-                    .build()
-                    .execute()
+                            isEqualToWhenPresent(filterMap.getSQLWildcard(Domain.AUDIT_LOG.ATTR_USER_UUID))))
                     .stream()
                     .map(this::toDomainModel)
                     .collect(Collectors.toList());

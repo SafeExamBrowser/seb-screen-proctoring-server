@@ -7,7 +7,7 @@ import org.apache.ibatis.annotations.ConstructorArgs;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.SelectProvider;
 import org.apache.ibatis.type.JdbcType;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
+import ch.ethz.seb.sps.server.datalayer.batis.MyBatis3SelectModelAdapter;
 import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
 import org.mybatis.dynamic.sql.select.SelectDSL;
 import org.mybatis.dynamic.sql.select.render.SelectStatementProvider;
@@ -38,20 +38,20 @@ public interface ScreenshotDataMapper {
             final PageSortOrder sortOrder ) {
 
         if(sortOrder.equals(PageSortOrder.DESCENDING)){
-            return SelectDSL.selectWithMapper(this::selectTimestamps, ScreenshotDataRecordDynamicSqlSupport.timestamp)
+            return SelectDSL.select(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectTimestamps), ScreenshotDataRecordDynamicSqlSupport.timestamp)
                     .from(screenshotDataRecord)
                     .where(ScreenshotDataRecordDynamicSqlSupport.sessionUuid, isEqualTo(sessionUUID))
                     .and(ScreenshotDataRecordDynamicSqlSupport.timestamp, isLessThanWhenPresent(timestamp));
         }
 
-        return SelectDSL.selectWithMapper(this::selectTimestamps, ScreenshotDataRecordDynamicSqlSupport.timestamp)
+        return SelectDSL.select(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectTimestamps), ScreenshotDataRecordDynamicSqlSupport.timestamp)
                 .from(screenshotDataRecord)
                 .where(ScreenshotDataRecordDynamicSqlSupport.sessionUuid, isEqualTo(sessionUUID))
                 .and(ScreenshotDataRecordDynamicSqlSupport.timestamp, isGreaterThanWhenPresent(timestamp));
     }
 
     default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<Date>>> selectTimestampsAsDates(){
-        return SelectDSL.selectDistinctWithMapper(this::selectDistinctTimestamps, ScreenshotDataRecordDynamicSqlSupport.timestamp)
+        return SelectDSL.selectDistinct(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectDistinctTimestamps), ScreenshotDataRecordDynamicSqlSupport.timestamp)
                 .from(screenshotDataRecord);
     }
 

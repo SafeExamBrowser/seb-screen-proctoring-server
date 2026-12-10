@@ -68,7 +68,7 @@ public class PaginationServiceImpl implements PaginationService {
             return false;
         }
 
-        final Map<String, String> tableMap = this.sortColumnMapping.get(table.tableNameAtRuntime());
+        final Map<String, String> tableMap = this.sortColumnMapping.get(table.tableName());
         if (tableMap == null) {
             return false;
         }
@@ -292,8 +292,8 @@ public class PaginationServiceImpl implements PaginationService {
         userTableMap.put(Domain.USER.ATTR_EMAIL, UserRecordDynamicSqlSupport.email.name());
         userTableMap.put(Domain.USER.ATTR_LANGUAGE, UserRecordDynamicSqlSupport.language.name());
         userTableMap.put(Domain.USER.ATTR_CREATION_TIME, UserRecordDynamicSqlSupport.creationTime.name());
-        this.sortColumnMapping.put(UserRecordDynamicSqlSupport.userRecord.tableNameAtRuntime(), userTableMap);
-        this.defaultSortColumn.put(UserRecordDynamicSqlSupport.userRecord.tableNameAtRuntime(), Domain.USER.ATTR_ID);
+        this.sortColumnMapping.put(UserRecordDynamicSqlSupport.userRecord.tableName(), userTableMap);
+        this.defaultSortColumn.put(UserRecordDynamicSqlSupport.userRecord.tableName(), Domain.USER.ATTR_ID);
 
         // Group Table
         final Map<String, String> groupTableMap = new HashMap<>();
@@ -306,8 +306,8 @@ public class PaginationServiceImpl implements PaginationService {
         groupTableMap.put(
                 Domain.SEB_GROUP.ATTR_TERMINATION_TIME,
                 GroupRecordDynamicSqlSupport.terminationTime.name());
-        this.sortColumnMapping.put(GroupRecordDynamicSqlSupport.groupRecord.tableNameAtRuntime(), groupTableMap);
-        this.defaultSortColumn.put(GroupRecordDynamicSqlSupport.groupRecord.tableNameAtRuntime(),
+        this.sortColumnMapping.put(GroupRecordDynamicSqlSupport.groupRecord.tableName(), groupTableMap);
+        this.defaultSortColumn.put(GroupRecordDynamicSqlSupport.groupRecord.tableName(),
                 Domain.SEB_GROUP.ATTR_NAME);
 
         // Session Table
@@ -336,8 +336,8 @@ public class PaginationServiceImpl implements PaginationService {
         sessionTableMap.put(
                 Domain.SESSION.ATTR_CLIENT_MACHINE_NAME,
                 SessionRecordDynamicSqlSupport.clientMachineName.name());
-        this.sortColumnMapping.put(SessionRecordDynamicSqlSupport.sessionRecord.tableNameAtRuntime(), sessionTableMap);
-        this.defaultSortColumn.put(SessionRecordDynamicSqlSupport.sessionRecord.tableNameAtRuntime(),
+        this.sortColumnMapping.put(SessionRecordDynamicSqlSupport.sessionRecord.tableName(), sessionTableMap);
+        this.defaultSortColumn.put(SessionRecordDynamicSqlSupport.sessionRecord.tableName(),
                 Domain.SESSION.ATTR_CLIENT_NAME);
 
         // Screenshot Table
@@ -369,10 +369,10 @@ public class PaginationServiceImpl implements PaginationService {
         screenshotDataTableMap.put(
                 ScreenshotSearchResult.ATTR_SESSION_CLIENT_VERSION,
                 SessionRecordDynamicSqlSupport.clientVersion.name());
-        this.sortColumnMapping.put(ScreenshotDataRecordDynamicSqlSupport.screenshotDataRecord.tableNameAtRuntime(),
+        this.sortColumnMapping.put(ScreenshotDataRecordDynamicSqlSupport.screenshotDataRecord.tableName(),
                 screenshotDataTableMap);
         this.defaultSortColumn.put(
-                ScreenshotDataRecordDynamicSqlSupport.screenshotDataRecord.tableNameAtRuntime(),
+                ScreenshotDataRecordDynamicSqlSupport.screenshotDataRecord.tableName(),
                 Domain.SCREENSHOT_DATA.ATTR_TIMESTAMP);
 
 
@@ -381,8 +381,8 @@ public class PaginationServiceImpl implements PaginationService {
         userTableMap.put(Domain.SCHEDULED_DELETE.ATTR_STATE, ScheduledDeleteRecordDynamicSqlSupport.state.name());
         userTableMap.put(Domain.SCHEDULED_DELETE.ATTR_DELETE_DUE_TIME, ScheduledDeleteRecordDynamicSqlSupport.deleteDueTime.name());
         userTableMap.put(Domain.SCHEDULED_DELETE.ATTR_SCHEDULE_TIME, ScheduledDeleteRecordDynamicSqlSupport.scheduleTime.name());
-        this.sortColumnMapping.put(ScheduledDeleteRecordDynamicSqlSupport.scheduledDeleteRecord.tableNameAtRuntime(), scheduledDeleteTableMap);
-        this.defaultSortColumn.put(ScheduledDeleteRecordDynamicSqlSupport.scheduledDeleteRecord.tableNameAtRuntime(), Domain.SCHEDULED_DELETE.ATTR_DELETE_DUE_TIME);
+        this.sortColumnMapping.put(ScheduledDeleteRecordDynamicSqlSupport.scheduledDeleteRecord.tableName(), scheduledDeleteTableMap);
+        this.defaultSortColumn.put(ScheduledDeleteRecordDynamicSqlSupport.scheduledDeleteRecord.tableName(), Domain.SCHEDULED_DELETE.ATTR_DELETE_DUE_TIME);
 
         // TODO define sort mapping for other tables
 

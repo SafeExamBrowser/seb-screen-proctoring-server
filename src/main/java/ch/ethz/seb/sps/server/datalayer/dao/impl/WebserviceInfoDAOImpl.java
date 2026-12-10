@@ -49,9 +49,7 @@ public class WebserviceInfoDAOImpl implements WebserviceInfoDAO {
     public boolean isInitialized() {
         try {
             this.webserviceInfoRecordMapper
-                    .selectByExample()
-                    .build()
-                    .execute();
+                    .select(c -> c);
             return true;
         } catch (final Exception e) {
             return false;
@@ -84,10 +82,7 @@ public class WebserviceInfoDAOImpl implements WebserviceInfoDAO {
     public boolean isMaster(final String uuid) {
         try {
             final List<WebserviceInfoRecord> masters = this.webserviceInfoRecordMapper
-                    .selectByExample()
-                    .where(WebserviceInfoRecordDynamicSqlSupport.master, SqlBuilder.isNotEqualTo(0))
-                    .build()
-                    .execute();
+                    .select(c -> c.where(WebserviceInfoRecordDynamicSqlSupport.master, SqlBuilder.isNotEqualTo(0)));
 
             if (masters != null && !masters.isEmpty()) {
                 if (masters.size() > 1) {
@@ -158,22 +153,19 @@ public class WebserviceInfoDAOImpl implements WebserviceInfoDAO {
         final long now = Utils.getMillisecondsNow();
 
         // check if this is registered
-        final List<WebserviceInfoRecord> entries = this.webserviceInfoRecordMapper.selectByExample()
-                .where(WebserviceInfoRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualTo(uuid))
-                .build()
-                .execute();
+        final List<WebserviceInfoRecord> entries = this.webserviceInfoRecordMapper
+                .select(c -> c.where(WebserviceInfoRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualTo(uuid)));
 
         if (entries == null || entries.isEmpty()) {
             log.warn("The webservice with uuid: {} is not registered and cannot become a master", uuid);
             return false;
         }
 
-        final Integer execute = this.webserviceInfoRecordMapper.updateByExampleSelective(
-                new WebserviceInfoRecord(null, null, null, 1, null, now, null))
-                .where(WebserviceInfoRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualTo(uuid))
-                .build()
-                .execute();
-        if (execute == null || execute.intValue() <= 0) {
+        final WebserviceInfoRecord masterUpdate = new WebserviceInfoRecord(null, null, null, 1, null, now, null);
+        final int execute = this.webserviceInfoRecordMapper.update(c -> WebserviceInfoRecordMapper
+                .updateSelectiveColumns(masterUpdate, c)
+                .where(WebserviceInfoRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualTo(uuid)));
+        if (execute <= 0) {
             log.error("Failed to update webservice with uuid: {} to become master", uuid);
             return false;
         }
@@ -187,10 +179,8 @@ public class WebserviceInfoDAOImpl implements WebserviceInfoDAO {
     @Override
     public boolean unregister(final String uuid) {
         try {
-            this.webserviceInfoRecordMapper.deleteByExample()
-                    .where(WebserviceInfoRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualTo(uuid))
-                    .build()
-                    .execute();
+            this.webserviceInfoRecordMapper
+                    .delete(c -> c.where(WebserviceInfoRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualTo(uuid)));
             return true;
         } catch (final Exception e) {
             log.warn("Failed to unregister webservice: uuid: {}, cause: ", uuid, e);

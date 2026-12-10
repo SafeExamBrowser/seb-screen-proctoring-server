@@ -21,7 +21,6 @@ import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -87,14 +86,9 @@ public class ClientAccessDAOBatis implements ClientAccessDAO, OwnedEntityDAO {
     @Transactional(readOnly = true)
     public Result<ClientAccess> byPK(final Long id) {
         return Result.tryCatch(() -> {
-            final ClientAccessRecord record = this.clientAccessRecordMapper
-                    .selectByPrimaryKey(id);
-
-            if (record == null) {
-                throw new NoResourceFoundException(EntityType.CLIENT_ACCESS, "For id: " + id);
-            }
-
-            return record;
+            return this.clientAccessRecordMapper
+                    .selectByPrimaryKey(id)
+                    .orElseThrow(() -> new NoResourceFoundException(EntityType.CLIENT_ACCESS, "For id: " + id));
         })
                 .map(this::toDomainModel);
     }
@@ -112,11 +106,9 @@ public class ClientAccessDAOBatis implements ClientAccessDAO, OwnedEntityDAO {
         }
 
         return this.clientAccessRecordMapper
-                .countByExample()
-                .where(ClientAccessRecordDynamicSqlSupport.id, isEqualTo(pk))
-                .and(ClientAccessRecordDynamicSqlSupport.terminationTime, SqlBuilder.isNull())
-                .build()
-                .execute() > 0;
+                .count(c -> c
+                        .where(ClientAccessRecordDynamicSqlSupport.id, isEqualTo(pk))
+                        .and(ClientAccessRecordDynamicSqlSupport.terminationTime, SqlBuilder.isNull())) > 0;
     }
 
     @Override
@@ -141,10 +133,8 @@ public class ClientAccessDAOBatis implements ClientAccessDAO, OwnedEntityDAO {
             }
 
             return this.clientAccessRecordMapper
-                    .selectByExample()
-                    .where(ClientAccessRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+                    .select(c -> c
+                            .where(ClientAccessRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(this::toDomainModel)
                     .collect(Collectors.toList());
@@ -162,7 +152,7 @@ public class ClientAccessDAOBatis implements ClientAccessDAO, OwnedEntityDAO {
             final Boolean active = filterMap.getBooleanObject(API.ACTIVE_FILTER);
 
             return this.clientAccessRecordMapper
-                    .selectByExample()
+                    .select(c -> c
                     .where(
                             UserRecordDynamicSqlSupport.terminationTime,
                             (active != null) ? active ? SqlBuilder.isNull() : SqlBuilder.isNotNull()
@@ -184,9 +174,7 @@ public class ClientAccessDAOBatis implements ClientAccessDAO, OwnedEntityDAO {
                             ClientAccessRecordDynamicSqlSupport.id,
                             SqlBuilder.isInWhenPresent((prePredicated == null)
                                     ? Collections.emptyList()
-                                    : prePredicated))
-                    .build()
-                    .execute()
+                                    : prePredicated)))
                     .stream()
                     .map(this::toDomainModel)
                     .collect(Collectors.toList());
@@ -262,7 +250,11 @@ public class ClientAccessDAOBatis implements ClientAccessDAO, OwnedEntityDAO {
                     null);
 
             this.clientAccessRecordMapper.updateByPrimaryKeySelective(newRecord);
-            return this.clientAccessRecordMapper.selectByPrimaryKey(data.id);
+            return this.clientAccessRecordMapper
+                    .selectByPrimaryKey(data.id)
+                    .orElseThrow(() -> new NoResourceFoundException(
+                            EntityType.CLIENT_ACCESS,
+                            String.valueOf(data.id)));
         })
                 .map(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -276,12 +268,10 @@ public class ClientAccessDAOBatis implements ClientAccessDAO, OwnedEntityDAO {
 
                     final long now = Utils.getMillisecondsNow();
 
-                    UpdateDSL.updateWithMapper(this.clientAccessRecordMapper::update, clientAccessRecord)
+                    this.clientAccessRecordMapper.update(c -> c
                             .set(lastUpdateTime).equalTo(now)
-                            .set(terminationTime).equalTo(() -> active ? null : now)
-                            .where(id, isEqualTo(pk))
-                            .build()
-                            .execute();
+                            .set(terminationTime).equalToOrNull(active ? null : now)
+                            .where(id, isEqualTo(pk)));
 
                     return entityKey;
                 });
@@ -293,10 +283,8 @@ public class ClientAccessDAOBatis implements ClientAccessDAO, OwnedEntityDAO {
         return Result.tryCatch(() -> {
 
             final List<ClientAccessRecord> execute = this.clientAccessRecordMapper
-                    .selectByExample()
-                    .where(ClientAccessRecordDynamicSqlSupport.clientName, SqlBuilder.isEqualTo(clientId))
-                    .build()
-                    .execute();
+                    .select(c -> c
+                            .where(ClientAccessRecordDynamicSqlSupport.clientName, SqlBuilder.isEqualTo(clientId)));
 
             if (execute == null) {
                 throw new NoResourceFoundException(EntityType.CLIENT_ACCESS, clientId);
@@ -328,20 +316,16 @@ public class ClientAccessDAOBatis implements ClientAccessDAO, OwnedEntityDAO {
 
             // get all client access records for later processing
             final List<ClientAccessRecord> clientAccess = this.clientAccessRecordMapper
-                    .selectByExample()
-                    .where(ClientAccessRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+                    .select(c -> c
+                            .where(ClientAccessRecordDynamicSqlSupport.id, isIn(ids)));
 
             // delete all involved entity privileges
             deleteAllEntityPrivileges(ids, this.entityPrivilegeDAO);
 
             // then delete the client access
             this.clientAccessRecordMapper
-                    .deleteByExample()
-                    .where(ClientAccessRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+                    .delete(c -> c
+                            .where(ClientAccessRecordDynamicSqlSupport.id, isIn(ids)));
 
             return clientAccess.stream()
                     .map(rec -> new EntityKey(rec.getId(), EntityType.CLIENT_ACCESS))
@@ -393,14 +377,12 @@ public class ClientAccessDAOBatis implements ClientAccessDAO, OwnedEntityDAO {
     // if true an APIMessageException with a field validation error is thrown
     private void checkUniqueName(final ClientAccess sebClientConfig) {
 
-        final Long otherWithSameName = this.clientAccessRecordMapper
-                .countByExample()
-                .where(ClientAccessRecordDynamicSqlSupport.name, isEqualTo(sebClientConfig.name))
-                .and(ClientAccessRecordDynamicSqlSupport.id, isNotEqualToWhenPresent(sebClientConfig.id))
-                .build()
-                .execute();
+        final long otherWithSameName = this.clientAccessRecordMapper
+                .count(c -> c
+                        .where(ClientAccessRecordDynamicSqlSupport.name, isEqualTo(sebClientConfig.name))
+                        .and(ClientAccessRecordDynamicSqlSupport.id, isNotEqualToWhenPresent(sebClientConfig.id)));
 
-        if (otherWithSameName != null && otherWithSameName > 0) {
+        if (otherWithSameName > 0) {
             throw new DuplicateEntityException(
                     EntityType.CLIENT_ACCESS,
                     Domain.CLIENT_ACCESS.ATTR_NAME,
