@@ -87,7 +87,7 @@ public class ScheduledDeleteDAOBatis implements ScheduledDeleteDAO {
                 .select(c -> c
                         .where(
                                 ScheduledDeleteRecordDynamicSqlSupport.state,
-                                SqlBuilder.isEqualToWhenPresent(filterMap.getString(Domain.SCHEDULED_DELETE.TYPE_NAME)))
+                                SqlBuilder.isEqualToWhenPresent(filterMap.getString(Domain.SCHEDULED_DELETE.ATTR_STATE)))
                         .and(
                                 ScheduledDeleteRecordDynamicSqlSupport.deleteDueTime,
                                 SqlBuilder.isLessThanOrEqualToWhenPresent(filterMap.getLong(Domain.SCHEDULED_DELETE.ATTR_DELETE_DUE_TIME))))
@@ -176,36 +176,6 @@ public class ScheduledDeleteDAOBatis implements ScheduledDeleteDAO {
                             EntityType.SCHEDULED_DELETE,
                             String.valueOf(scheduledDeleteRecord.getId())));
 
-        })
-                .map(this::toDomainModel)
-                .onError(TransactionHandler::rollback);
-    }
-
-    @Override
-    @Transactional
-    public Result<ScheduledDelete> addInfo(
-            final Long scheduledDeleteId,
-            final Collection<ScheduledDeleteInfo> info) {
-
-        return Result.tryCatch(() -> {
-            if (info != null && !info.isEmpty()) {
-                info.forEach(infoData ->  {
-                    this.scheduledDeleteInfoRecordMapper.insert(new ScheduledDeleteInfoRecord(
-                            null,
-                            scheduledDeleteId,
-                            ScheduledDeleteInfo.State.PENDING.toString(),
-                            putDeletionInfo(infoData),
-                            infoData.examUUID(),
-                            null
-                    ));
-                });
-            }
-
-            return scheduledDeleteRecordMapper
-                    .selectByPrimaryKey(scheduledDeleteId)
-                    .orElseThrow(() -> new NoResourceFoundException(
-                            EntityType.SCHEDULED_DELETE,
-                            String.valueOf(scheduledDeleteId)));
         })
                 .map(this::toDomainModel)
                 .onError(TransactionHandler::rollback);

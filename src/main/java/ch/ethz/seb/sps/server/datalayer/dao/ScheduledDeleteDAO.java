@@ -9,8 +9,6 @@ import java.util.Collection;
 
 public interface ScheduledDeleteDAO extends EntityDAO<ScheduledDelete, ScheduledDelete> {
 
-    Result<ScheduledDelete> addInfo(Long scheduledDeleteId, Collection<ScheduledDeleteInfo> info);
-
     Result<Nullable<ScheduledDelete>> getDeleteReadyForProcessing();
 
     void startProcessing(Long deleteId);

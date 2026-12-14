@@ -90,16 +90,7 @@ public class WebserviceInfoDAOImpl implements WebserviceInfoDAO {
                     log.error("There are more then one master registered: {}", masters);
                     log.info("Reset masters and set this webservice as new master");
 
-                    masters.forEach(masterRec -> this.webserviceInfoRecordMapper
-                            .updateByPrimaryKeySelective(
-                                    new WebserviceInfoRecord(
-                                            masterRec.getId(),
-                                            null,
-                                            null,
-                                            0,
-                                            null,
-                                            Utils.getMillisecondsNow(),
-                                            null)));
+                    // resets all other masters within the same step
                     return this.setMasterTo(uuid);
                 }
 
@@ -140,14 +131,20 @@ public class WebserviceInfoDAOImpl implements WebserviceInfoDAO {
 
     private boolean forceMaster(final String uuid, final String otherUUID, final Long otherId) {
 
-        log.info("Change webservice master from uuid: {} to uuid: {}", otherUUID, uuid);
+        log.info("Change webservice master from uuid: {} (id: {}) to uuid: {}", otherUUID, otherId, uuid);
 
-        this.webserviceInfoRecordMapper.updateByPrimaryKeySelective(
-                new WebserviceInfoRecord(otherId, null, null, 0, null, null, null));
-
+        // resets the other master within the same step
         return setMasterTo(uuid);
     }
 
+    /** Sets the webservice with the given uuid as the only master.
+     * <p>
+     * This is done in one step: First it is checked that the webservice is registered. Only then all other masters
+     * are reset and the given webservice is set as master. So there is always a master as long as a registered
+     * webservice asks for it.
+     *
+     * @param uuid the uuid of the webservice that shall become master
+     * @return true if the webservice has become master */
     private boolean setMasterTo(final String uuid) {
 
         final long now = Utils.getMillisecondsNow();
@@ -160,6 +157,12 @@ public class WebserviceInfoDAOImpl implements WebserviceInfoDAO {
             log.warn("The webservice with uuid: {} is not registered and cannot become a master", uuid);
             return false;
         }
+
+        // reset all other masters
+        this.webserviceInfoRecordMapper.update(c -> c
+                .set(WebserviceInfoRecordDynamicSqlSupport.master).equalTo(0)
+                .where(WebserviceInfoRecordDynamicSqlSupport.uuid, SqlBuilder.isNotEqualTo(uuid))
+                .and(WebserviceInfoRecordDynamicSqlSupport.master, SqlBuilder.isNotEqualTo(0)));
 
         final WebserviceInfoRecord masterUpdate = new WebserviceInfoRecord(null, null, null, 1, null, now, null);
         final int execute = this.webserviceInfoRecordMapper.update(c -> WebserviceInfoRecordMapper

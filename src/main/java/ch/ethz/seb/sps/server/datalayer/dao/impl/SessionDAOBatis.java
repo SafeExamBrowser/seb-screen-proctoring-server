@@ -8,11 +8,7 @@
 
 package ch.ethz.seb.sps.server.datalayer.dao.impl;
 
-import static ch.ethz.seb.sps.server.datalayer.batis.mapper.GroupRecordDynamicSqlSupport.id;
-import static ch.ethz.seb.sps.server.datalayer.batis.mapper.GroupRecordDynamicSqlSupport.lastUpdateTime;
-import static ch.ethz.seb.sps.server.datalayer.batis.mapper.GroupRecordDynamicSqlSupport.terminationTime;
 import static ch.ethz.seb.sps.server.datalayer.batis.mapper.SessionRecordDynamicSqlSupport.*;
-import static ch.ethz.seb.sps.server.datalayer.batis.mapper.SessionRecordDynamicSqlSupport.uuid;
 import static org.mybatis.dynamic.sql.SqlBuilder.*;
 
 import java.sql.Date;
@@ -105,6 +101,7 @@ public class SessionDAOBatis implements SessionDAO {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Result<Session> byModelId(final String id) {
         try {
             final long pk = Long.parseLong(id);
@@ -749,6 +746,10 @@ public class SessionDAOBatis implements SessionDAO {
     public Result<Boolean> hasAnySessionData(Collection<Long> groupIds) {
         return Result.tryCatch(() -> {
 
+            if (groupIds == null || groupIds.isEmpty()) {
+                return false;
+            }
+
             List<Long> sessionIds = this.sessionRecordMapper
                     .selectIdsByExample()
                     .where(groupId, isIn(groupIds))
@@ -756,14 +757,6 @@ public class SessionDAOBatis implements SessionDAO {
                     .execute();
 
             return sessionIds != null && !sessionIds.isEmpty();
-
-//            Long dataNum = this.screenshotDataRecordMapper
-//                    .countByExample()
-//                    .where(ScreenshotDataRecordDynamicSqlSupport.id, isIn(sessionIds))
-//                    .build()
-//                    .execute();
-//
-//            return dataNum != null && dataNum.intValue() != 0;
         });
     }
 

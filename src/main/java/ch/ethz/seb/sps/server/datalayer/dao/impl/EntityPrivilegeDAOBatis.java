@@ -89,6 +89,7 @@ public class EntityPrivilegeDAOBatis implements EntityPrivilegeDAO {
                     .from(EntityPrivilegeRecordDynamicSqlSupport.entityPrivilegeRecord)
                     .where(EntityPrivilegeRecordDynamicSqlSupport.entityType, SqlBuilder.isEqualTo(entityType.name()))
                     .and(EntityPrivilegeRecordDynamicSqlSupport.userUuid, SqlBuilder.isEqualTo(userUUID))
+                    .and(EntityPrivilegeRecordDynamicSqlSupport.privileges, SqlBuilder.isEqualToWhenPresent(privilegeType != null ? privilegeType.flag : null))
                     .build()
                     .execute();
 

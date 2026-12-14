@@ -35,7 +35,9 @@ public interface SearchApplicationMapper {
     List<String> selectDistinctMetadataAppForExam(SelectStatementProvider select);
 
     default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<String>>> selectDistinctMetadataAppForExam() {
-        return SelectDSL.select(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectDistinctMetadataAppForExam))
+        // NOTE: the id column is only a placeholder, mybatis-dynamic-sql 2.x needs at least one column in the select
+        //       list. The CustomSQLProvider replaces the whole select list anyway
+        return SelectDSL.select(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectDistinctMetadataAppForExam), ScreenshotDataRecordDynamicSqlSupport.id)
                 .from(ScreenshotDataRecordDynamicSqlSupport.screenshotDataRecord);
     }
 
@@ -45,7 +47,9 @@ public interface SearchApplicationMapper {
     List<String> selectDistinctWindowTitle(SelectStatementProvider select);
 
     default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<String>>> selectDistinctWindowTitle() {
-        return SelectDSL.select(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectDistinctWindowTitle))
+        // NOTE: the id column is only a placeholder, mybatis-dynamic-sql 2.x needs at least one column in the select
+        //       list. The CustomSQLProvider replaces the whole select list anyway
+        return SelectDSL.select(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectDistinctWindowTitle), ScreenshotDataRecordDynamicSqlSupport.id)
                 .from(ScreenshotDataRecordDynamicSqlSupport.screenshotDataRecord);
     }
 
@@ -61,7 +65,9 @@ public interface SearchApplicationMapper {
     List<UserListForApplicationSearch> selectUserListForApplicationSearch(SelectStatementProvider select);
 
     default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<UserListForApplicationSearch>>> selectUserListForApplicationSearch() {
-        return SelectDSL.select(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectUserListForApplicationSearch))
+        // NOTE: the id column is only a placeholder, mybatis-dynamic-sql 2.x needs at least one column in the select
+        //       list. The CustomSQLProvider replaces the whole select list anyway
+        return SelectDSL.select(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectUserListForApplicationSearch), ScreenshotDataRecordDynamicSqlSupport.id)
                 .from(ScreenshotDataRecordDynamicSqlSupport.screenshotDataRecord);
     }
 

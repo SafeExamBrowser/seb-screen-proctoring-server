@@ -34,6 +34,9 @@ public class AdditionalAttributesDAOImpl implements AdditionalAttributesDAO {
 
     private static final Logger log = LoggerFactory.getLogger(AdditionalAttributesDAOImpl.class);
 
+    /** Max length of an additional attribute value (additional_attribute.value is VARCHAR(4000)) */
+    private static final int MAX_VALUE_LENGTH = 4000;
+
     private final AdditionalAttributeRecordMapper additionalAttributeRecordMapper;
 
     protected AdditionalAttributesDAOImpl(final AdditionalAttributeRecordMapper additionalAttributeRecordMapper) {
@@ -108,7 +111,7 @@ public class AdditionalAttributesDAOImpl implements AdditionalAttributesDAO {
                     type.name(),
                     entityId,
                     name,
-                    Utils.truncateText(value, 4000));
+                    Utils.truncateText(value, MAX_VALUE_LENGTH));
 
             if (id.isPresent()) {
                 this.additionalAttributeRecordMapper.updateByPrimaryKeySelective(rec);
@@ -147,7 +150,7 @@ public class AdditionalAttributesDAOImpl implements AdditionalAttributesDAO {
                         type.name(),
                         entityId,
                         name,
-                        Utils.truncateText(value, 4000));
+                        Utils.truncateText(value, MAX_VALUE_LENGTH));
                 this.additionalAttributeRecordMapper.insert(rec);
             }
 

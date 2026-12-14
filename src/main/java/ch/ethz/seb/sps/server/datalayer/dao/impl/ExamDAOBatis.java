@@ -1,7 +1,7 @@
 package ch.ethz.seb.sps.server.datalayer.dao.impl;
 
-import static ch.ethz.seb.sps.server.datalayer.batis.mapper.ExamRecordDynamicSqlSupport.institutionId;
-import static ch.ethz.seb.sps.server.datalayer.batis.mapper.GroupRecordDynamicSqlSupport.*;
+import static ch.ethz.seb.sps.server.datalayer.batis.mapper.ExamRecordDynamicSqlSupport.*;
+
 import static org.mybatis.dynamic.sql.SqlBuilder.*;
 
 import java.util.*;
@@ -86,6 +86,7 @@ public class ExamDAOBatis implements ExamDAO, OwnedEntityDAO {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Result<Exam> byModelId(final String id) {
         Long pk = modelIdToPK(id);
         if (pk == null) {
@@ -198,9 +199,7 @@ public class ExamDAOBatis implements ExamDAO, OwnedEntityDAO {
                             ExamRecordDynamicSqlSupport.startTime,
                             SqlBuilder.isLessThanOrEqualToWhenPresent(toTime))
                     .and( ExamRecordDynamicSqlSupport.id,
-                            SqlBuilder.isInWhenPresent((prePredicated == null)
-                                    ? Collections.emptyList()
-                                    : prePredicated)))
+                            SqlBuilder.isInWhenPresent(pre)))
                     .stream()
                     .map(this::toDomainModel)
                     .collect(Collectors.toList());
@@ -413,11 +412,11 @@ public class ExamDAOBatis implements ExamDAO, OwnedEntityDAO {
                     .set(ExamRecordDynamicSqlSupport.description).equalToOrNull(data.description)
                     .set(ExamRecordDynamicSqlSupport.url).equalToOrNull(data.url)
                     .set(ExamRecordDynamicSqlSupport.type).equalToOrNull(data.type)
-                    .set(ExamRecordDynamicSqlSupport.supporter).equalToWhenPresent(supporter)
+                    .set(ExamRecordDynamicSqlSupport.supporter).equalToOrNull(supporter)
                     .set(ExamRecordDynamicSqlSupport.startTime).equalToWhenPresent(data.startTime)
                     .set(ExamRecordDynamicSqlSupport.endTime).equalToOrNull(data.endTime)
                     .set(ExamRecordDynamicSqlSupport.lastUpdateTime).equalTo(millisecondsNow)
-                    .set(ExamRecordDynamicSqlSupport.institutionId).equalToOrNull(data.institutionId)
+                    .set(ExamRecordDynamicSqlSupport.institutionId).equalToWhenPresent(data.institutionId)
                     .where(ExamRecordDynamicSqlSupport.id, isEqualTo(examPK)));
             
             return this.examRecordMapper.selectByPrimaryKey(examPK)
@@ -469,8 +468,8 @@ public class ExamDAOBatis implements ExamDAO, OwnedEntityDAO {
 
             if (instChange || supporterChange) {
                 this.examRecordMapper.update(c -> c
-                        .set(ExamRecordDynamicSqlSupport.supporter).equalToWhenPresent(joined_supporter)
-                        .set(ExamRecordDynamicSqlSupport.institutionId).equalToOrNull(institutionId)
+                        .set(ExamRecordDynamicSqlSupport.supporter).equalToOrNull(joined_supporter)
+                        .set(ExamRecordDynamicSqlSupport.institutionId).equalToWhenPresent(institutionId)
                         .where(ExamRecordDynamicSqlSupport.id, isEqualTo(examRec.getId())));
 
                 return true;
@@ -617,7 +616,7 @@ public class ExamDAOBatis implements ExamDAO, OwnedEntityDAO {
         if (otherWithSameName > 0) {
             throw new DuplicateEntityException(
                     EntityType.EXAM,
-                    Domain.CLIENT_ACCESS.ATTR_UUID,
+                    Domain.EXAM.ATTR_UUID,
                     "exam:uuid.notunique");
         }
     }

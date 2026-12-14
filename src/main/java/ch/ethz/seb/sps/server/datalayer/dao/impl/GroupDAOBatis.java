@@ -84,7 +84,9 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
         if (pk != null) {
             return pk;
         } else {
-            return pkByUUID(modelId).getOrThrow();
+            return pkByUUID(modelId)
+                    .onError(error -> log.warn("Failed to get PK from modelId: {} cause: {}", modelId, error.getMessage()))
+                    .getOr(null);
         }
     }
 
@@ -416,6 +418,11 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
                     .where(GroupRecordDynamicSqlSupport.examId, isEqualTo(examId))
                     .build()
                     .execute();
+
+            if (groupIds.isEmpty()) {
+                log.warn("Exam with id: {} has no groups. This should not be possible. Skip the activation action for the Exam", examId);
+                return Collections.emptyList();
+            }
 
             this.groupRecordMapper.update(c -> c
                     .set(lastUpdateTime).equalTo(now)

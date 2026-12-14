@@ -35,7 +35,6 @@ import ch.ethz.seb.sps.domain.model.user.ClientAccess;
 import ch.ethz.seb.sps.domain.model.user.EntityPrivilege;
 import ch.ethz.seb.sps.server.datalayer.batis.mapper.ClientAccessRecordDynamicSqlSupport;
 import ch.ethz.seb.sps.server.datalayer.batis.mapper.ClientAccessRecordMapper;
-import ch.ethz.seb.sps.server.datalayer.batis.mapper.UserRecordDynamicSqlSupport;
 import ch.ethz.seb.sps.server.datalayer.batis.model.ClientAccessRecord;
 import ch.ethz.seb.sps.server.datalayer.dao.ClientAccessDAO;
 import ch.ethz.seb.sps.server.datalayer.dao.DuplicateEntityException;
@@ -78,7 +77,8 @@ public class ClientAccessDAOBatis implements ClientAccessDAO, OwnedEntityDAO {
             return pk;
         } else {
             return pkByUUID(modelId)
-                    .getOrThrow();
+                    .onError(error -> log.warn("Failed to get PK from modelId: {} cause: {}", modelId, error.getMessage()))
+                    .getOr(null);
         }
     }
 
@@ -154,7 +154,7 @@ public class ClientAccessDAOBatis implements ClientAccessDAO, OwnedEntityDAO {
             return this.clientAccessRecordMapper
                     .select(c -> c
                     .where(
-                            UserRecordDynamicSqlSupport.terminationTime,
+                            ClientAccessRecordDynamicSqlSupport.terminationTime,
                             (active != null) ? active ? SqlBuilder.isNull() : SqlBuilder.isNotNull()
                                     : SqlBuilder.isEqualToWhenPresent(() -> null))
                     .and(
@@ -286,7 +286,7 @@ public class ClientAccessDAOBatis implements ClientAccessDAO, OwnedEntityDAO {
                     .select(c -> c
                             .where(ClientAccessRecordDynamicSqlSupport.clientName, SqlBuilder.isEqualTo(clientId)));
 
-            if (execute == null) {
+            if (execute.isEmpty()) {
                 throw new NoResourceFoundException(EntityType.CLIENT_ACCESS, clientId);
             }
             if (execute.size() != 1) {
@@ -403,7 +403,7 @@ public class ClientAccessDAOBatis implements ClientAccessDAO, OwnedEntityDAO {
                 throw new NoResourceFoundException(EntityType.CLIENT_ACCESS, uuid);
             }
 
-            return execute.get(0);
+            return execute.getFirst();
         });
     }
 

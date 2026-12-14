@@ -212,7 +212,7 @@ public class AuditLogDAOBatis implements AuditLogDAO {
                             SqlBuilder.isLessThanWhenPresent(toTime))
                     .and(
                             AuditLogRecordDynamicSqlSupport.userUuid,
-                            isEqualToWhenPresent(filterMap.getSQLWildcard(Domain.AUDIT_LOG.ATTR_USER_UUID))))
+                            isEqualToWhenPresent(filterMap.getString(Domain.AUDIT_LOG.ATTR_USER_UUID))))
                     .stream()
                     .map(this::toDomainModel)
                     .collect(Collectors.toList());

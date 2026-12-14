@@ -11,15 +11,7 @@ package ch.ethz.seb.sps.server.datalayer.dao.impl;
 import static ch.ethz.seb.sps.server.datalayer.batis.mapper.UserRecordDynamicSqlSupport.*;
 import static org.mybatis.dynamic.sql.SqlBuilder.*;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
@@ -83,6 +75,12 @@ public class UserDAOBatis implements UserDAO {
     @Override
     @Transactional(readOnly = true)
     public Result<ServerUser> byUsername(final String username) {
+        return recordByUsernameActive(username)
+                .map(this::sebServerUserFromRecord);
+    }
+
+    @Override
+    public Result<ServerUser> existsUserByUsername(String username) {
         return recordByUsername(username)
                 .map(this::sebServerUserFromRecord);
     }
@@ -99,6 +97,7 @@ public class UserDAOBatis implements UserDAO {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Result<UserInfo> byModelId(final String id) {
         try {
             return this.byPK(Long.parseLong(id));
@@ -266,6 +265,7 @@ public class UserDAOBatis implements UserDAO {
     public Result<UserInfo> synchronizeUserAccount(final UserMod userData) {
         return Result.tryCatch(() -> {
 
+            final String newPassword = userData.getNewPassword() != null ? userData.getNewPassword().toString() : null;
             // check if user already exists
             final Result<UserRecord> userRecord = this
                     .recordByUUID(userData.uuid)
@@ -274,6 +274,9 @@ public class UserDAOBatis implements UserDAO {
             if (userRecord.hasError() && userRecord.getError() instanceof NoResourceFoundException) {
                 // user do not exist yet. create new one with the given attributes
                 checkUniqueUsername(userData);
+                if (newPassword == null) {
+                    throw new IllegalArgumentException("No Password sent for new user: " + userData.username);
+                }
                 final long now = Utils.getMillisecondsNow();
                 final UserRecord recordToSave = new UserRecord(
                         null,
@@ -281,7 +284,7 @@ public class UserDAOBatis implements UserDAO {
                         userData.name,
                         userData.surname,
                         userData.username,
-                        userData.getNewPassword().toString(),
+                        newPassword,
                         userData.email,
                         userData.language.toLanguageTag(),
                         userData.timeZone.getID(),
@@ -299,15 +302,23 @@ public class UserDAOBatis implements UserDAO {
                                 String.valueOf(recordToSave.getId())));
 
             } else {
+
+
                 // user already exists. do sync user data for existing user
                 final UserRecord record = userRecord.getOrThrow();
+                // check that there is no other user with the same username or email
+                // NOTE: exclude the found user by its own uuid, since it might have been found by username
+                //       with another uuid than the one given by the synchronization data
+                checkUniqueUsername(userData.username, record.getUuid());
+                checkUniqueMailAddress(userData.email, record.getUuid());
+
                 final UserRecord newRecord = new UserRecord(
                         record.getId(),
                         null,
                         userData.name,
                         userData.surname,
                         userData.username,
-                        userData.getNewPassword().toString(),
+                        newPassword,
                         userData.email,
                         userData.language.toLanguageTag(),
                         userData.timeZone.getID(),
@@ -395,10 +406,10 @@ public class UserDAOBatis implements UserDAO {
     @Override
     @Transactional
     public Result<UserInfo> changePassword(final String modelId, final CharSequence newPassword) {
-        return recordByUUID(modelId)
-                .map(record -> {
+        return byModelId(modelId)
+                .map(userInfo -> {
                     final UserRecord newRecord = new UserRecord(
-                            record.getId(),
+                            userInfo.id,
                             null,
                             null,
                             null,
@@ -414,10 +425,10 @@ public class UserDAOBatis implements UserDAO {
                             null);
                     this.userRecordMapper.updateByPrimaryKeySelective(newRecord);
                     return this.userRecordMapper
-                            .selectByPrimaryKey(record.getId())
+                            .selectByPrimaryKey(userInfo.id)
                             .orElseThrow(() -> new NoResourceFoundException(
                                     EntityType.USER,
-                                    String.valueOf(record.getId())));
+                                    String.valueOf(userInfo.id)));
                 })
                 .map(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -457,13 +468,20 @@ public class UserDAOBatis implements UserDAO {
         });
     }
 
-    private Result<UserRecord> recordByUsername(final String username) {
+    private Result<UserRecord> recordByUsernameActive(final String username) {
         return getSingleResource(
                 username,
                 this.userRecordMapper
                         .select(c -> c
                                 .where(UserRecordDynamicSqlSupport.username, isEqualTo(username))
                                 .and(UserRecordDynamicSqlSupport.terminationTime, SqlBuilder.isNull())));
+    }
+
+    private Result<UserRecord> recordByUsername(final String username) {
+        return getSingleResource(
+                username,
+                this.userRecordMapper
+                        .select(c -> c.where(UserRecordDynamicSqlSupport.username, isEqualTo(username))));
     }
 
     private Result<UserRecord> recordByUUID(final String uuid) {
@@ -507,7 +525,7 @@ public class UserDAOBatis implements UserDAO {
                     .getOrThrow();
 
         } catch (final Exception e) {
-            log.error("Failed to get entity privileges for Exam: {}", id, e);
+            log.error("Failed to get entity privileges for User: {}", id, e);
             return Collections.emptyList();
         }
     }
@@ -545,11 +563,18 @@ public class UserDAOBatis implements UserDAO {
     }
 
     private void checkUniqueUsername(final UserAccount userAccount) {
+        checkUniqueUsername(userAccount.getUsername(), userAccount.getModelId());
+    }
+
+    /** Checks that no other user than the one with the given uuid has the given username
+     * @param username the username to check
+     * @param uuidToExclude the uuid of the user that is allowed to have the username (may be null) */
+    private void checkUniqueUsername(final String username, final String uuidToExclude) {
         // check same username already exists
         final long otherUsersWithSameName = this.userRecordMapper
                 .count(c -> c
-                        .where(UserRecordDynamicSqlSupport.username, isEqualTo(userAccount.getUsername()))
-                        .and(UserRecordDynamicSqlSupport.uuid, isNotEqualToWhenPresent(userAccount.getModelId())));
+                        .where(UserRecordDynamicSqlSupport.username, isEqualTo(username))
+                        .and(UserRecordDynamicSqlSupport.uuid, isNotEqualToWhenPresent(uuidToExclude)));
 
         if (otherUsersWithSameName > 0) {
             throw new DuplicateEntityException(
@@ -560,15 +585,22 @@ public class UserDAOBatis implements UserDAO {
     }
 
     private void checkUniqueMailAddress(final UserAccount userAccount) {
-        if (StringUtils.isBlank(userAccount.getEmail())) {
+        checkUniqueMailAddress(userAccount.getEmail(), userAccount.getModelId());
+    }
+
+    /** Checks that no other user than the one with the given uuid has the given email address
+     * @param email the email address to check, blank addresses are not checked
+     * @param uuidToExclude the uuid of the user that is allowed to have the email address (may be null) */
+    private void checkUniqueMailAddress(final String email, final String uuidToExclude) {
+        if (StringUtils.isBlank(email)) {
             return;
         }
 
         // check same email already exists
         final long otherUsersWithSameName = this.userRecordMapper
                 .count(c -> c
-                        .where(UserRecordDynamicSqlSupport.email, isEqualTo(userAccount.getEmail()))
-                        .and(UserRecordDynamicSqlSupport.uuid, isNotEqualToWhenPresent(userAccount.getModelId())));
+                        .where(UserRecordDynamicSqlSupport.email, isEqualTo(email))
+                        .and(UserRecordDynamicSqlSupport.uuid, isNotEqualToWhenPresent(uuidToExclude)));
 
         if (otherUsersWithSameName > 0) {
             throw new DuplicateEntityException(
