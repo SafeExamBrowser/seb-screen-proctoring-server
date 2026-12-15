@@ -3,39 +3,59 @@ package ch.ethz.seb.sps.server.datalayer.batis.model;
 import jakarta.annotation.Generated;
 
 public class ScreenshotDataLiveCacheRecord {
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1231189+01:00", comments="Source field: screenshot_data_live_cache.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6662602+01:00", comments="Source field: screenshot_data_live_cache.id")
     private Long id;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1241278+01:00", comments="Source field: screenshot_data_live_cache.session_uuid")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6662602+01:00", comments="Source field: screenshot_data_live_cache.session_uuid")
     private String sessionUuid;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1241278+01:00", comments="Source field: screenshot_data_live_cache.id_latest_ssd")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6662602+01:00", comments="Source field: screenshot_data_live_cache.id_latest_ssd")
     private Long idLatestSsd;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1231189+01:00", comments="Source Table: screenshot_data_live_cache")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6662602+01:00", comments="Source Table: screenshot_data_live_cache")
     public ScreenshotDataLiveCacheRecord(Long id, String sessionUuid, Long idLatestSsd) {
         this.id = id;
         this.sessionUuid = sessionUuid;
         this.idLatestSsd = idLatestSsd;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1241278+01:00", comments="Source field: screenshot_data_live_cache.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6662602+01:00", comments="Source Table: screenshot_data_live_cache")
+    public ScreenshotDataLiveCacheRecord() {
+        super();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6662602+01:00", comments="Source field: screenshot_data_live_cache.id")
     public Long getId() {
         return id;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1241278+01:00", comments="Source field: screenshot_data_live_cache.session_uuid")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6662602+01:00", comments="Source field: screenshot_data_live_cache.id")
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6662602+01:00", comments="Source field: screenshot_data_live_cache.session_uuid")
     public String getSessionUuid() {
         return sessionUuid;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1241278+01:00", comments="Source field: screenshot_data_live_cache.id_latest_ssd")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6662602+01:00", comments="Source field: screenshot_data_live_cache.session_uuid")
+    public void setSessionUuid(String sessionUuid) {
+        this.sessionUuid = sessionUuid == null ? null : sessionUuid.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6662602+01:00", comments="Source field: screenshot_data_live_cache.id_latest_ssd")
     public Long getIdLatestSsd() {
         return idLatestSsd;
     }
 
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6662602+01:00", comments="Source field: screenshot_data_live_cache.id_latest_ssd")
+    public void setIdLatestSsd(Long idLatestSsd) {
+        this.idLatestSsd = idLatestSsd;
+    }
+
     @Override
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1241278+01:00", comments="Source Table: screenshot_data_live_cache")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6662602+01:00", comments="Source Table: screenshot_data_live_cache")
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append(getClass().getSimpleName());
@@ -49,7 +69,7 @@ public class ScreenshotDataLiveCacheRecord {
     }
 
     @Override
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1241278+01:00", comments="Source Table: screenshot_data_live_cache")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6662602+01:00", comments="Source Table: screenshot_data_live_cache")
     public boolean equals(Object that) {
         if (this == that) {
             return true;
@@ -67,7 +87,7 @@ public class ScreenshotDataLiveCacheRecord {
     }
 
     @Override
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1241278+01:00", comments="Source Table: screenshot_data_live_cache")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.6662602+01:00", comments="Source Table: screenshot_data_live_cache")
     public int hashCode() {
         final int prime = 31;
         int result = 1;

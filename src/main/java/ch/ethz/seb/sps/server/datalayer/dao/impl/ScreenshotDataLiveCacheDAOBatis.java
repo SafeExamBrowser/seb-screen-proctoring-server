@@ -9,9 +9,12 @@
 package ch.ethz.seb.sps.server.datalayer.dao.impl;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 import ch.ethz.seb.sps.domain.model.EntityType;
+import ch.ethz.seb.sps.server.datalayer.batis.MyBatis3SelectModelAdapter;
+import ch.ethz.seb.sps.server.datalayer.batis.mapper.ScreenshotDataRecordDynamicSqlSupport;
 import ch.ethz.seb.sps.server.datalayer.batis.mapper.ScreenshotDataLiveCacheRecordDynamicSqlSupport;
 import ch.ethz.seb.sps.server.datalayer.batis.mapper.ScreenshotDataLiveCacheRecordMapper;
 import ch.ethz.seb.sps.server.datalayer.batis.mapper.ScreenshotDataRecordMapper;
@@ -20,6 +23,8 @@ import ch.ethz.seb.sps.server.datalayer.dao.NoResourceFoundException;
 import ch.ethz.seb.sps.server.datalayer.dao.ScreenshotDataLiveCacheDAO;
 import ch.ethz.seb.sps.utils.Result;
 import org.mybatis.dynamic.sql.SqlBuilder;
+import org.mybatis.dynamic.sql.dsl.SelectDSLCompleter;
+import org.mybatis.dynamic.sql.select.SelectDSL;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -54,7 +59,9 @@ public class ScreenshotDataLiveCacheDAOBatis implements ScreenshotDataLiveCacheD
                 } else if (slotId == -1L) {
                     throw new NoResourceFoundException(EntityType.SCREENSHOT_DATA, sessionUUID);
                 }
-                return screenshotDataLiveCacheRecordMapper.selectByPrimaryKey(slotId);
+                return screenshotDataLiveCacheRecordMapper
+                        .selectByPrimaryKey(slotId)
+                        .orElse(null);
             })
             .onError(error -> {
                 if (!(error instanceof NoResourceFoundException)) {
@@ -68,12 +75,9 @@ public class ScreenshotDataLiveCacheDAOBatis implements ScreenshotDataLiveCacheD
     public Result<String> deleteCacheEntry(String sessionUUID) {
         return Result.tryCatch(() -> {
             screenshotDataLiveCacheRecordMapper
-                    .deleteByExample()
-                    .where(
-                            ScreenshotDataLiveCacheRecordDynamicSqlSupport.sessionUuid, 
-                            SqlBuilder.isEqualTo(sessionUUID))
-                    .build()
-                    .execute();
+                    .delete(c -> c.where(
+                            ScreenshotDataLiveCacheRecordDynamicSqlSupport.sessionUuid,
+                            SqlBuilder.isEqualTo(sessionUUID)));
             
             return sessionUUID;
         }).
@@ -84,14 +88,15 @@ public class ScreenshotDataLiveCacheDAOBatis implements ScreenshotDataLiveCacheD
     @Transactional
     public Result<List<String>> deleteAll(List<String> sessionUUIDs) {
         return Result.tryCatch(() -> {
+
+            if (sessionUUIDs.isEmpty()) {
+               return sessionUUIDs;
+            }
             
             screenshotDataLiveCacheRecordMapper
-                    .deleteByExample()
-                    .where(
-                            ScreenshotDataLiveCacheRecordDynamicSqlSupport.sessionUuid, 
-                            SqlBuilder.isIn(sessionUUIDs))
-                    .build()
-                    .execute();
+                    .delete(c -> c.where(
+                            ScreenshotDataLiveCacheRecordDynamicSqlSupport.sessionUuid,
+                            SqlBuilder.isIn(sessionUUIDs)));
 
             return sessionUUIDs;
         }).
@@ -103,20 +108,15 @@ public class ScreenshotDataLiveCacheDAOBatis implements ScreenshotDataLiveCacheD
     public Result<Collection<ScreenshotDataLiveCacheRecord>> getAll() {
         return Result.tryCatch(() -> {
             return screenshotDataLiveCacheRecordMapper
-                    .selectByExample()
-                    .build()
-                    .execute();
+                    .select(SelectDSLCompleter.allRows());
         });
     }
 
     private synchronized Long createSlot(String sessionUUID) {
         List<ScreenshotDataLiveCacheRecord> existing = screenshotDataLiveCacheRecordMapper
-                .selectByExample()
-                .where(
+                .select(c -> c.where(
                         ScreenshotDataLiveCacheRecordDynamicSqlSupport.sessionUuid,
-                        SqlBuilder.isEqualTo(sessionUUID))
-                .build()
-                .execute();
+                        SqlBuilder.isEqualTo(sessionUUID)));
 
         if (existing != null && !existing.isEmpty()) {
             // we have already an entry, we can use that
@@ -167,14 +167,19 @@ public class ScreenshotDataLiveCacheDAOBatis implements ScreenshotDataLiveCacheD
     private Long getLastScreenshotEntryId(String sessionUUID) {
         try {
 
-            List<Long> all = screenshotDataRecordMapper
-                    .selectIdsByExample()
+            // NOTE: select max(id) instead of all ids of the session. This uses the session_uuid index
+            //       and returns only one row (with null when there is no screenshot for the session yet)
+            final List<Long> maxId = SelectDSL
+                    .select(
+                            selectModel -> MyBatis3SelectModelAdapter.of(selectModel, screenshotDataRecordMapper::selectIds),
+                            SqlBuilder.max(ScreenshotDataRecordDynamicSqlSupport.id).as("id"))
+                    .from(ScreenshotDataRecordDynamicSqlSupport.screenshotDataRecord)
                     .where(sessionUuid, SqlBuilder.isEqualTo(sessionUUID))
                     .build()
                     .execute();
 
-            if (all != null && !all.isEmpty()) {
-                return all.getLast();
+            if (maxId != null && !maxId.isEmpty() && maxId.getFirst() != null) {
+                return maxId.getFirst();
             }
 
             if (log.isDebugEnabled()) {

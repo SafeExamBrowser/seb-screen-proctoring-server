@@ -17,9 +17,7 @@ import java.util.stream.Collectors;
 import ch.ethz.seb.sps.server.datalayer.batis.custommappers.SearchApplicationMapper;
 import org.apache.commons.lang3.StringUtils;
 import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
 import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -34,6 +32,7 @@ import ch.ethz.seb.sps.domain.model.service.ExamViewData;
 import ch.ethz.seb.sps.domain.model.service.Group;
 import ch.ethz.seb.sps.domain.model.service.GroupViewData;
 import ch.ethz.seb.sps.domain.model.user.EntityPrivilege;
+import ch.ethz.seb.sps.server.datalayer.batis.MyBatis3SelectModelAdapter;
 import ch.ethz.seb.sps.server.datalayer.batis.custommappers.GroupViewMapper;
 import ch.ethz.seb.sps.server.datalayer.batis.customrecords.GroupViewRecord;
 import ch.ethz.seb.sps.server.datalayer.batis.mapper.ExamRecordDynamicSqlSupport;
@@ -85,7 +84,9 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
         if (pk != null) {
             return pk;
         } else {
-            return pkByUUID(modelId).getOrThrow();
+            return pkByUUID(modelId)
+                    .onError(error -> log.warn("Failed to get PK from modelId: {} cause: {}", modelId, error.getMessage()))
+                    .getOr(null);
         }
     }
 
@@ -113,13 +114,11 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
     public boolean existsByUUID(final String groupUUID) {
         try {
 
-            final Long count = this.groupRecordMapper
-                    .countByExample()
-                    .where(GroupRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualTo(groupUUID))
-                    .build()
-                    .execute();
+            final long count = this.groupRecordMapper
+                    .count(c -> c
+                    .where(GroupRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualTo(groupUUID)));
 
-            return count != null && count.intValue() > 0;
+            return count > 0;
         } catch (final Exception e) {
             log.error("Failed to check group exists: ", e);
             return false;
@@ -148,10 +147,8 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
             }
 
             return this.groupRecordMapper
-                    .selectByExample()
-                    .where(GroupRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+                    .select(c -> c
+                    .where(GroupRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(this::toDomainModel)
                     .collect(Collectors.toList());
@@ -162,15 +159,13 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
     @Transactional(readOnly = true)
     public Result<Collection<Group>> byExamUUID(String examUUD) {
         return Result.tryCatch(() -> this.groupRecordMapper
-                .selectByExample()
+                .select(c -> c
                 .join(ExamRecordDynamicSqlSupport.examRecord)
                 .on(
                         ExamRecordDynamicSqlSupport.id,
-                        SqlBuilder.equalTo(GroupRecordDynamicSqlSupport.examId)
+                        SqlBuilder.isEqualTo(GroupRecordDynamicSqlSupport.examId)
                 )
-                .where(ExamRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualTo(examUUD))
-                .build()
-                .execute()
+                .where(ExamRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualTo(examUUD)))
                 .stream()
                 .map(this::toDomainModel)
                 .collect(Collectors.toList()));
@@ -299,7 +294,7 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
             final Long toTime = filterMap.getLong(API.PARAM_TO_TIME);
 
             final List<Group> result = this.groupRecordMapper
-                    .selectByExample()
+                    .select(c -> c
                     .where(
                             GroupRecordDynamicSqlSupport.terminationTime,
                             (active != null) ? active ? SqlBuilder.isNull() : SqlBuilder.isNotNull()
@@ -323,9 +318,7 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
                             GroupRecordDynamicSqlSupport.id,
                             SqlBuilder.isInWhenPresent((prePredicated == null)
                                     ? Collections.emptyList()
-                                    : prePredicated))
-                    .build()
-                    .execute()
+                                    : prePredicated)))
                     .stream()
                     .map(this::toDomainModel)
                     .collect(Collectors.toList());
@@ -355,14 +348,12 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
     public Result<Collection<Group>> byGroupName(final FilterMap filterMap) {
         return Result.tryCatch(() -> {
             return this.groupRecordMapper
-                    .selectByExample()
+                    .select(c -> c
                     .where(
                             GroupRecordDynamicSqlSupport.terminationTime, SqlBuilder.isNull())
                     .and(
                             GroupRecordDynamicSqlSupport.name,
-                            isLikeWhenPresent(filterMap.getSQLWildcard(API.PARAM_GROUP_NAME)))
-                    .build()
-                    .execute()
+                            isLikeWhenPresent(filterMap.getSQLWildcard(API.PARAM_GROUP_NAME))))
                     .stream()
                     .map(this::toDomainModel)
                     .collect(Collectors.toList());
@@ -373,10 +364,8 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
     @Transactional(readOnly = true)
     public Result<Collection<Group>> byExamId(final Long examId) {
         return Result.tryCatch(() -> this.groupRecordMapper
-                    .selectByExample()
-                    .where(GroupRecordDynamicSqlSupport.examId, SqlBuilder.isEqualTo(examId))
-                    .build()
-                    .execute()
+                    .select(c -> c
+                    .where(GroupRecordDynamicSqlSupport.examId, SqlBuilder.isEqualTo(examId)))
                     .stream()
                     .map(this::toDomainModel)
                     .collect(Collectors.toList())
@@ -396,11 +385,9 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
         }
         
         return this.groupRecordMapper
-                .countByExample()
+                .count(c -> c
                 .where(GroupRecordDynamicSqlSupport.id, isEqualTo(pk))
-                .and(GroupRecordDynamicSqlSupport.terminationTime, SqlBuilder.isNull())
-                .build()
-                .execute() > 0;
+                .and(GroupRecordDynamicSqlSupport.terminationTime, SqlBuilder.isNull())) > 0;
     }
 
     @Override
@@ -411,12 +398,10 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
 
                     final long now = Utils.getMillisecondsNow();
 
-                    UpdateDSL.updateWithMapper(this.groupRecordMapper::update, groupRecord)
+                    this.groupRecordMapper.update(c -> c
                             .set(lastUpdateTime).equalTo(now)
-                            .set(terminationTime).equalTo(() -> active ? null : now)
-                            .where(id, isEqualTo(pk))
-                            .build()
-                            .execute();
+                            .set(terminationTime).equalToOrNull(() -> active ? null : now)
+                            .where(id, isEqualTo(pk)));
 
                     return entityKey;
                 });
@@ -434,12 +419,15 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
                     .build()
                     .execute();
 
-            UpdateDSL.updateWithMapper(this.groupRecordMapper::update, groupRecord)
+            if (groupIds.isEmpty()) {
+                log.warn("Exam with id: {} has no groups. This should not be possible. Skip the activation action for the Exam", examId);
+                return Collections.emptyList();
+            }
+
+            this.groupRecordMapper.update(c -> c
                     .set(lastUpdateTime).equalTo(now)
-                    .set(terminationTime).equalTo(() -> activation ? null : now)
-                    .where(id, isIn(groupIds))
-                    .build()
-                    .execute();
+                    .set(terminationTime).equalToOrNull(() -> activation ? null : now)
+                    .where(id, isIn(groupIds)));
 
             return groupIds.stream()
                     .map(id -> new EntityKey(id, EntityType.SEB_GROUP))
@@ -471,7 +459,8 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
                     data.exam_id);
 
             this.groupRecordMapper.insert(newRecord);
-            return this.groupRecordMapper.selectByPrimaryKey(newRecord.getId());
+            return this.groupRecordMapper.selectByPrimaryKey(newRecord.getId())
+                    .orElseThrow(() -> new NoResourceFoundException(EntityType.SEB_GROUP, String.valueOf(newRecord.getId())));
         })
                 .map(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -492,15 +481,15 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
                 throw new BadRequestException("group save", "no group with uuid: " + data.uuid + "found");
             }
 
-            UpdateDSL.updateWithMapper(this.groupRecordMapper::update, groupRecord)
-                    .set(name).equalTo(data.name)
-                    .set(description).equalTo(data.description)
+            final Long finalPk = pk;
+            this.groupRecordMapper.update(c -> c
+                    .set(name).equalToOrNull(data.name)
+                    .set(description).equalToOrNull(data.description)
                     .set(lastUpdateTime).equalTo(millisecondsNow)
-                    .where(id, isEqualTo(pk))
-                    .build()
-                    .execute();
+                    .where(id, isEqualTo(finalPk)));
 
-            return this.groupRecordMapper.selectByPrimaryKey(pk);
+            return this.groupRecordMapper.selectByPrimaryKey(finalPk)
+                    .orElseThrow(() -> new NoResourceFoundException(EntityType.SEB_GROUP, String.valueOf(finalPk)));
         })
                 .map(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -567,20 +556,16 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
         return Result.tryCatch(() -> {
 
             final Map<Long, String> mapping = groupRecordMapper
-                    .selectByExample()
-                    .where(GroupRecordDynamicSqlSupport.examId, isEqualTo(examId))
-                    .build()
-                    .execute()
+                    .select(c -> c
+                    .where(GroupRecordDynamicSqlSupport.examId, isEqualTo(examId)))
                     .stream().collect(Collectors.toMap(GroupRecord::getId, GroupRecord::getUuid));
 
             if (!mapping.isEmpty()) {
                 // update all (mark for update in DB for other services
                 final long now = Utils.getMillisecondsNow();
-                UpdateDSL.updateWithMapper(groupRecordMapper::update, groupRecord)
+                groupRecordMapper.update(c -> c
                         .set(lastUpdateTime).equalTo(now)
-                        .where(id, isIn(mapping.keySet()))
-                        .build()
-                        .execute();
+                        .where(id, isIn(mapping.keySet())));
             }
 
             return mapping.values();
@@ -593,11 +578,9 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
     public boolean needsUpdate(final String groupUUID, final Long lastUpdateTime) {
         try {
 
-            Long count = this.groupRecordMapper.countByExample()
+            long count = this.groupRecordMapper.count(c -> c
                     .where(uuid, isEqualTo(groupUUID))
-                    .and(GroupRecordDynamicSqlSupport.lastUpdateTime, isEqualTo(lastUpdateTime))
-                    .build()
-                    .execute();
+                    .and(GroupRecordDynamicSqlSupport.lastUpdateTime, isEqualTo(lastUpdateTime)));
 
             return count == 0;
         } catch (Exception e) {
@@ -609,10 +592,8 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
     @Override
     @Transactional(readOnly = true)
     public Result<Collection<String>> activeGroupUUIDs() {
-        return Result.tryCatch(() -> this.groupRecordMapper.selectByExample()
-                    .where(terminationTime, isNull())
-                    .build()
-                    .execute()
+        return Result.tryCatch(() -> this.groupRecordMapper.select(c -> c
+                    .where(terminationTime, isNull()))
                     .stream().map(GroupRecord::getUuid)
                     .collect(Collectors.toSet()));
     }
@@ -625,7 +606,7 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
                 .join(ExamRecordDynamicSqlSupport.examRecord)
                 .on(
                         ExamRecordDynamicSqlSupport.id,
-                        SqlBuilder.equalTo(GroupRecordDynamicSqlSupport.examId)
+                        SqlBuilder.isEqualTo(GroupRecordDynamicSqlSupport.examId)
                 )
                 .where(
                         GroupRecordDynamicSqlSupport.examId,
@@ -639,23 +620,16 @@ public class GroupDAOBatis implements GroupDAO, OwnedEntityDAO {
     private Result<GroupRecord> recordByPK(final Long pk) {
         return Result.tryCatch(() -> {
 
-            final GroupRecord selectByPrimaryKey = this.groupRecordMapper.selectByPrimaryKey(pk);
-
-            if (selectByPrimaryKey == null) {
-                throw new NoResourceFoundException(EntityType.SEB_GROUP, String.valueOf(pk));
-            }
-
-            return selectByPrimaryKey;
+            return this.groupRecordMapper.selectByPrimaryKey(pk)
+                    .orElseThrow(() -> new NoResourceFoundException(EntityType.SEB_GROUP, String.valueOf(pk)));
         });
     }
 
     private Result<GroupRecord> recordByUUID(final String uuid) {
         return Result.tryCatch(() -> {
 
-            final List<GroupRecord> execute = this.groupRecordMapper.selectByExample()
-                    .where(GroupRecordDynamicSqlSupport.uuid, isEqualTo(uuid))
-                    .build()
-                    .execute();
+            final List<GroupRecord> execute = this.groupRecordMapper.select(c -> c
+                    .where(GroupRecordDynamicSqlSupport.uuid, isEqualTo(uuid)));
 
             if (execute == null || execute.isEmpty()) {
                 throw new NoResourceFoundException(EntityType.SEB_GROUP, uuid);

@@ -47,7 +47,7 @@ public interface ExamDAO extends ActivatableEntityDAO<Exam, Exam> {
     /** This only deletes the exam and its dependencies but not the related groups and sessions.
      *  Make sure the groups and sessions has been deleted before calling this. Otherwise, it will throw
      *  an SQL exception due to constraint validation
-     * @param groupUUID The uuid of the group to delete */
+     * @param examUUID The uuid of the Exam to delete */
     void scheduledDelete(String examUUID);
 }
 

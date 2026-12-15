@@ -23,9 +23,7 @@ import ch.ethz.seb.sps.server.datalayer.batis.custommappers.SearchApplicationMap
 import ch.ethz.seb.sps.domain.model.service.UserListForApplicationSearch;
 import org.apache.commons.lang3.StringUtils;
 import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
 import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
-import org.mybatis.dynamic.sql.select.SelectDSL;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -39,6 +37,7 @@ import ch.ethz.seb.sps.domain.model.EntityType;
 import ch.ethz.seb.sps.domain.model.FilterMap;
 import ch.ethz.seb.sps.domain.model.service.ScreenshotData;
 import ch.ethz.seb.sps.domain.model.service.Session.ImageFormat;
+import ch.ethz.seb.sps.server.datalayer.batis.MyBatis3SelectModelAdapter;
 import ch.ethz.seb.sps.server.datalayer.batis.mapper.ScreenshotDataRecordDynamicSqlSupport;
 import ch.ethz.seb.sps.server.datalayer.batis.mapper.ScreenshotDataRecordMapper;
 import ch.ethz.seb.sps.server.datalayer.batis.mapper.SessionRecordDynamicSqlSupport;
@@ -75,16 +74,9 @@ public class ScreenshotDataDAOBatis implements ScreenshotDataDAO {
     @Override
     @Transactional(readOnly = true)
     public Result<ScreenshotData> byPK(final Long id) {
-        return Result.tryCatch(() -> {
-            final ScreenshotDataRecord record = this.screenshotDataRecordMapper
-                    .selectByPrimaryKey(id);
-
-            if (record == null) {
-                throw new NoResourceFoundException(EntityType.SCREENSHOT_DATA, "For id: " + id);
-            }
-
-            return record;
-        })
+        return Result.tryCatch(() -> this.screenshotDataRecordMapper
+                .selectByPrimaryKey(id)
+                .orElseThrow(() -> new NoResourceFoundException(EntityType.SCREENSHOT_DATA, "For id: " + id)))
                 .map(this::toDomainModel);
     }
 
@@ -98,10 +90,7 @@ public class ScreenshotDataDAOBatis implements ScreenshotDataDAO {
             }
 
             return this.screenshotDataRecordMapper
-                    .selectByExample()
-                    .where(ScreenshotDataRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+                    .select(c -> c.where(ScreenshotDataRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(this::toDomainModel)
                     .collect(Collectors.toList());
@@ -111,10 +100,8 @@ public class ScreenshotDataDAOBatis implements ScreenshotDataDAO {
     @Override
     @Transactional(readOnly = true)
     public Result<Collection<ScreenshotDataRecord>> allOfSession(final String sessionUUID) {
-        return Result.tryCatch(() -> this.screenshotDataRecordMapper.selectByExample()
-                .where(ScreenshotDataRecordDynamicSqlSupport.sessionUuid, SqlBuilder.isEqualTo(sessionUUID))
-                .build()
-                .execute());
+        return Result.tryCatch(() -> this.screenshotDataRecordMapper
+                .select(c -> c.where(ScreenshotDataRecordDynamicSqlSupport.sessionUuid, SqlBuilder.isEqualTo(sessionUUID))));
     }
 
     @Override
@@ -140,10 +127,7 @@ public class ScreenshotDataDAOBatis implements ScreenshotDataDAO {
             }
 
             return screenshotDataRecordMapper
-                    .selectByExample()
-                    .where(id, isIn(pks))
-                    .build()
-                    .execute()
+                    .select(c -> c.where(id, isIn(pks)))
                     .stream()
                     .collect(Collectors.toMap(ScreenshotDataRecord::getSessionUuid, Function.identity()));
         });
@@ -158,8 +142,7 @@ public class ScreenshotDataDAOBatis implements ScreenshotDataDAO {
         return Result.tryCatch(() -> {
 
             return this.screenshotDataRecordMapper
-                    .selectByExample()
-                    .where(
+                    .select(c -> c.where(
                             ScreenshotDataRecordDynamicSqlSupport.imageFormat,
                             SqlBuilder.isEqualToWhenPresent(
                                     filterMap.getInteger(Domain.SCREENSHOT_DATA.ATTR_IMAGE_FORMAT)))
@@ -174,9 +157,7 @@ public class ScreenshotDataDAOBatis implements ScreenshotDataDAO {
                             ScreenshotDataRecordDynamicSqlSupport.id,
                             SqlBuilder.isInWhenPresent((prePredicated == null)
                                     ? Collections.emptyList()
-                                    : prePredicated))
-                    .build()
-                    .execute()
+                                    : prePredicated)))
                     .stream()
                     .map(this::toDomainModel)
                     .collect(Collectors.toList());
@@ -209,74 +190,72 @@ public class ScreenshotDataDAOBatis implements ScreenshotDataDAO {
             // TODO try to do this in two stages without join
             // This should be possible since this is used always with sessionUUID not null (check this)
             // Then first query for the session if no session (to use the data from). Query for all data in this session
-            QueryExpressionDSL<MyBatis3SelectModelAdapter<List<ScreenshotDataRecord>>>.QueryExpressionWhereBuilder queryBuilder =
-                    this.screenshotDataRecordMapper
-                            .selectByExample()
-                            .join(SessionRecordDynamicSqlSupport.sessionRecord)
-                            .on(
-                                    SessionRecordDynamicSqlSupport.uuid,
-                                    SqlBuilder.equalTo(ScreenshotDataRecordDynamicSqlSupport.sessionUuid))
+            return this.screenshotDataRecordMapper.select(c -> {
+                final var queryBuilder = c
+                        .join(SessionRecordDynamicSqlSupport.sessionRecord)
+                        .on(
+                                SessionRecordDynamicSqlSupport.uuid,
+                                SqlBuilder.isEqualTo(ScreenshotDataRecordDynamicSqlSupport.sessionUuid))
 
-                            // session constraint
-                            .where(SessionRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualToWhenPresent(sessionUUID))
+                        // session constraint
+                        .where(SessionRecordDynamicSqlSupport.uuid, SqlBuilder.isEqualToWhenPresent(sessionUUID))
 
-                            // session data constraint
-                            .and(SessionRecordDynamicSqlSupport.clientName,
-                                    SqlBuilder.isLikeWhenPresent(sessionUserName))
-                            .and(SessionRecordDynamicSqlSupport.clientIp,
-                                    SqlBuilder.isLikeWhenPresent(sessionIpAddress))
-                            .and(SessionRecordDynamicSqlSupport.clientMachineName,
-                                    SqlBuilder.isLikeWhenPresent(machineName))
-                            .and(SessionRecordDynamicSqlSupport.clientOsName, SqlBuilder.isLikeWhenPresent(osName))
-                            .and(SessionRecordDynamicSqlSupport.clientVersion, SqlBuilder.isLikeWhenPresent(sebVersion))
+                        // session data constraint
+                        .and(SessionRecordDynamicSqlSupport.clientName,
+                                SqlBuilder.isLikeWhenPresent(sessionUserName))
+                        .and(SessionRecordDynamicSqlSupport.clientIp,
+                                SqlBuilder.isLikeWhenPresent(sessionIpAddress))
+                        .and(SessionRecordDynamicSqlSupport.clientMachineName,
+                                SqlBuilder.isLikeWhenPresent(machineName))
+                        .and(SessionRecordDynamicSqlSupport.clientOsName, SqlBuilder.isLikeWhenPresent(osName))
+                        .and(SessionRecordDynamicSqlSupport.clientVersion, SqlBuilder.isLikeWhenPresent(sebVersion))
 
-                            // time range constraint
-                            .and(
-                                    ScreenshotDataRecordDynamicSqlSupport.timestamp,
-                                    SqlBuilder.isGreaterThanOrEqualToWhenPresent(fromTime))
-                            .and(
-                                    ScreenshotDataRecordDynamicSqlSupport.timestamp,
-                                    SqlBuilder.isLessThanOrEqualToWhenPresent(toTime));
+                        // time range constraint
+                        .and(
+                                ScreenshotDataRecordDynamicSqlSupport.timestamp,
+                                SqlBuilder.isGreaterThanOrEqualToWhenPresent(fromTime))
+                        .and(
+                                ScreenshotDataRecordDynamicSqlSupport.timestamp,
+                                SqlBuilder.isLessThanOrEqualToWhenPresent(toTime));
 
-            // group constraint
-            if (groupPKs != null) {
-                if (groupPKs.contains(Constants.LIST_SEPARATOR)) {
-                    final List<Long> pksAsList = Arrays.stream(StringUtils.split(groupPKs, Constants.LIST_SEPARATOR))
-                            .map(Long::parseLong)
-                            .collect(Collectors.toList());
-                    queryBuilder = queryBuilder.and(
-                            SessionRecordDynamicSqlSupport.groupId,
-                            SqlBuilder.isInWhenPresent(pksAsList));
-                } else {
-                    queryBuilder = queryBuilder.and(
-                            SessionRecordDynamicSqlSupport.groupId,
-                            SqlBuilder.isEqualToWhenPresent(Long.parseLong(groupPKs)));
-                }
-            }
-
-            // meta data constraint
-            final ScreenshotMetadataType[] metaData = API.ScreenshotMetadataType.values();
-            for (final ScreenshotMetadataType mc : metaData) {
-                final String sqlWildcard = filterMap.getSQLWildcard(mc.parameterName);
-                if (sqlWildcard == null) {
-                    continue;
+                // group constraint
+                if (groupPKs != null) {
+                    if (groupPKs.contains(Constants.LIST_SEPARATOR)) {
+                        final List<Long> pksAsList = Arrays.stream(StringUtils.split(groupPKs, Constants.LIST_SEPARATOR))
+                                .map(Long::parseLong)
+                                .collect(Collectors.toList());
+                        queryBuilder.and(
+                                SessionRecordDynamicSqlSupport.groupId,
+                                SqlBuilder.isInWhenPresent(pksAsList));
+                    } else {
+                        queryBuilder.and(
+                                SessionRecordDynamicSqlSupport.groupId,
+                                SqlBuilder.isEqualToWhenPresent(Long.parseLong(groupPKs)));
+                    }
                 }
 
-                final String value =
-                        Constants.PERCENTAGE_STRING +
-                                Constants.DOUBLE_QUOTE +
-                                mc.parameterName +
-                                Constants.DOUBLE_QUOTE +
-                                sqlWildcard;
+                // meta data constraint
+                final ScreenshotMetadataType[] metaData = API.ScreenshotMetadataType.values();
+                for (final ScreenshotMetadataType mc : metaData) {
+                    final String sqlWildcard = filterMap.getSQLWildcard(mc.parameterName);
+                    if (sqlWildcard == null) {
+                        continue;
+                    }
 
-                queryBuilder = queryBuilder.and(
-                        ScreenshotDataRecordDynamicSqlSupport.metaData,
-                        SqlBuilder.isLike(value));
-            }
+                    final String value =
+                            Constants.PERCENTAGE_STRING +
+                                    Constants.DOUBLE_QUOTE +
+                                    mc.parameterName +
+                                    Constants.DOUBLE_QUOTE +
+                                    sqlWildcard;
 
-            return queryBuilder
-                    .build()
-                    .execute();
+                    queryBuilder.and(
+                            ScreenshotDataRecordDynamicSqlSupport.metaData,
+                            SqlBuilder.isLike(value));
+                }
+
+                return queryBuilder;
+            });
         });
     }
 
@@ -356,7 +335,11 @@ public class ScreenshotDataDAOBatis implements ScreenshotDataDAO {
     @Transactional
     public Result<ScreenshotData> save(final ScreenshotData data) {
         return save(data.sessionUUID, data.timestamp, data.imageFormat, data.metaData)
-                .map(this.screenshotDataRecordMapper::selectByPrimaryKey)
+                .map(pk -> this.screenshotDataRecordMapper
+                        .selectByPrimaryKey(pk)
+                        .orElseThrow(() -> new NoResourceFoundException(
+                                EntityType.SCREENSHOT_DATA,
+                                String.valueOf(pk))))
                 .map(this::toDomainModel);
     }
 
@@ -394,17 +377,11 @@ public class ScreenshotDataDAOBatis implements ScreenshotDataDAO {
 
             // get all client access records for later processing
             final List<ScreenshotDataRecord> records = this.screenshotDataRecordMapper
-                    .selectByExample()
-                    .where(ScreenshotDataRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+                    .select(c -> c.where(ScreenshotDataRecordDynamicSqlSupport.id, isIn(ids)));
 
             // then delete the client access
             this.screenshotDataRecordMapper
-                    .deleteByExample()
-                    .where(ScreenshotDataRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+                    .delete(c -> c.where(ScreenshotDataRecordDynamicSqlSupport.id, isIn(ids)));
 
             return records.stream()
                     .map(rec -> new EntityKey(rec.getId(), EntityType.SCREENSHOT_DATA))
@@ -430,7 +407,7 @@ public class ScreenshotDataDAOBatis implements ScreenshotDataDAO {
                             )
                             .on(
                                     ScreenshotDataRecordDynamicSqlSupport.sessionUuid,
-                                    SqlBuilder.equalTo(SessionRecordDynamicSqlSupport.uuid))
+                                    SqlBuilder.isEqualTo(SessionRecordDynamicSqlSupport.uuid))
                             .where(
                                     SessionRecordDynamicSqlSupport.groupId,
                                     isIn(groupIds)
@@ -461,7 +438,7 @@ public class ScreenshotDataDAOBatis implements ScreenshotDataDAO {
                             )
                             .on(
                                     ScreenshotDataRecordDynamicSqlSupport.sessionUuid,
-                                    SqlBuilder.equalTo(SessionRecordDynamicSqlSupport.uuid))
+                                    SqlBuilder.isEqualTo(SessionRecordDynamicSqlSupport.uuid))
                             .where(
                                     ScreenshotDataRecordDynamicSqlSupport.metaData,
                                     SqlBuilder.isLike(metadataAppValue)
@@ -484,26 +461,21 @@ public class ScreenshotDataDAOBatis implements ScreenshotDataDAO {
 
             final String metadataAppValue = createMetadataSearchString(API.SCREENSHOT_META_DATA_APPLICATION, metadataApplication);
 
-            QueryExpressionDSL<MyBatis3SelectModelAdapter<Long>>.QueryExpressionWhereBuilder queryBuilder =
-                    this.screenshotDataRecordMapper
-                            .countByExample()
+            return this.screenshotDataRecordMapper
+                    .count(c -> c
                             .join(
                                     SessionRecordDynamicSqlSupport.sessionRecord
                             )
                             .on(
                                     ScreenshotDataRecordDynamicSqlSupport.sessionUuid,
-                                    SqlBuilder.equalTo(SessionRecordDynamicSqlSupport.uuid))
+                                    SqlBuilder.isEqualTo(SessionRecordDynamicSqlSupport.uuid))
                             .where(
                                     metaData,
                                     SqlBuilder.isLike(metadataAppValue)
                             ).and(
                                     SessionRecordDynamicSqlSupport.groupId,
                                     isIn(groupIds)
-                            );
-
-            return queryBuilder
-                    .build()
-                    .execute();
+                            ));
         });
     }
 
@@ -532,7 +504,7 @@ public class ScreenshotDataDAOBatis implements ScreenshotDataDAO {
                             )
                             .on(
                                     sessionUuid,
-                                    SqlBuilder.equalTo(SessionRecordDynamicSqlSupport.uuid))
+                                    SqlBuilder.isEqualTo(SessionRecordDynamicSqlSupport.uuid))
                             .where(
                                     metaData,
                                     SqlBuilder.isLike(metadataAppValue)
@@ -594,10 +566,7 @@ public class ScreenshotDataDAOBatis implements ScreenshotDataDAO {
         try {
 
             return screenshotDataRecordMapper
-                    .countByExample()
-                    .where(ScreenshotDataRecordDynamicSqlSupport.sessionUuid, SqlBuilder.isEqualTo(sessionUUID))
-                    .build()
-                    .execute();
+                    .count(c -> c.where(ScreenshotDataRecordDynamicSqlSupport.sessionUuid, SqlBuilder.isEqualTo(sessionUUID)));
 
         } catch (Exception e) {
             log.error("Failed to getNumberOfEntriesForSession: {}", e.getMessage());
@@ -607,25 +576,19 @@ public class ScreenshotDataDAOBatis implements ScreenshotDataDAO {
 
     @Override
     public Result<ScreenshotDataRecord> recordByPK(Long pk) {
-        return Result.tryCatch(() ->  this.screenshotDataRecordMapper.selectByPrimaryKey(pk));
+        return Result.tryCatch(() ->  this.screenshotDataRecordMapper.selectByPrimaryKey(pk).orElse(null));
     }
 
 
 
     private ScreenshotDataRecord getLatestScreenshotDataRec(final String sessionUUID) {
-        return SelectDSL
-                .selectWithMapper(this.screenshotDataRecordMapper::selectOne,
-                        id,
-                        sessionUuid,
-                        timestamp,
-                        imageFormat,
-                        metaData)
-                .from(screenshotDataRecord)
-                .where(ScreenshotDataRecordDynamicSqlSupport.sessionUuid, SqlBuilder.isEqualTo(sessionUUID))
-                .orderBy(timestamp.descending())
-                .limit(1)
-                .build()
-                .execute();
+        // the generated selectOne selects the same columns (id, sessionUuid, timestamp, imageFormat, metaData)
+        return this.screenshotDataRecordMapper
+                .selectOne(c -> c
+                        .where(ScreenshotDataRecordDynamicSqlSupport.sessionUuid, SqlBuilder.isEqualTo(sessionUUID))
+                        .orderBy(timestamp.descending())
+                        .limit(1))
+                .orElse(null);
     }
 
     private ScreenshotData toDomainModel(final ScreenshotDataRecord record) {

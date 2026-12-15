@@ -3,37 +3,37 @@ package ch.ethz.seb.sps.server.datalayer.batis.model;
 import jakarta.annotation.Generated;
 
 public class ClientAccessRecord {
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.099144+01:00", comments="Source field: client_access.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.id")
     private Long id;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.099144+01:00", comments="Source field: client_access.uuid")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.uuid")
     private String uuid;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.099144+01:00", comments="Source field: client_access.name")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.name")
     private String name;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.099144+01:00", comments="Source field: client_access.description")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.description")
     private String description;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.099144+01:00", comments="Source field: client_access.client_name")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.client_name")
     private String clientName;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.099144+01:00", comments="Source field: client_access.client_secret")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.client_secret")
     private String clientSecret;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1001567+01:00", comments="Source field: client_access.owner")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.owner")
     private String owner;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1001567+01:00", comments="Source field: client_access.creation_time")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.creation_time")
     private Long creationTime;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1001567+01:00", comments="Source field: client_access.last_update_time")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.639095+01:00", comments="Source field: client_access.last_update_time")
     private Long lastUpdateTime;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1001567+01:00", comments="Source field: client_access.termination_time")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.639095+01:00", comments="Source field: client_access.termination_time")
     private Long terminationTime;
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.0986351+01:00", comments="Source Table: client_access")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source Table: client_access")
     public ClientAccessRecord(Long id, String uuid, String name, String description, String clientName, String clientSecret, String owner, Long creationTime, Long lastUpdateTime, Long terminationTime) {
         this.id = id;
         this.uuid = uuid;
@@ -47,58 +47,113 @@ public class ClientAccessRecord {
         this.terminationTime = terminationTime;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.099144+01:00", comments="Source field: client_access.id")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source Table: client_access")
+    public ClientAccessRecord() {
+        super();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.id")
     public Long getId() {
         return id;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.099144+01:00", comments="Source field: client_access.uuid")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.id")
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.uuid")
     public String getUuid() {
         return uuid;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.099144+01:00", comments="Source field: client_access.name")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.uuid")
+    public void setUuid(String uuid) {
+        this.uuid = uuid == null ? null : uuid.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.name")
     public String getName() {
         return name;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.099144+01:00", comments="Source field: client_access.description")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.name")
+    public void setName(String name) {
+        this.name = name == null ? null : name.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.description")
     public String getDescription() {
         return description;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.099144+01:00", comments="Source field: client_access.client_name")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.description")
+    public void setDescription(String description) {
+        this.description = description == null ? null : description.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.client_name")
     public String getClientName() {
         return clientName;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1001567+01:00", comments="Source field: client_access.client_secret")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.client_name")
+    public void setClientName(String clientName) {
+        this.clientName = clientName == null ? null : clientName.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.client_secret")
     public String getClientSecret() {
         return clientSecret;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1001567+01:00", comments="Source field: client_access.owner")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.client_secret")
+    public void setClientSecret(String clientSecret) {
+        this.clientSecret = clientSecret == null ? null : clientSecret.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.owner")
     public String getOwner() {
         return owner;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1001567+01:00", comments="Source field: client_access.creation_time")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.owner")
+    public void setOwner(String owner) {
+        this.owner = owner == null ? null : owner.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.creation_time")
     public Long getCreationTime() {
         return creationTime;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1001567+01:00", comments="Source field: client_access.last_update_time")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.638095+01:00", comments="Source field: client_access.creation_time")
+    public void setCreationTime(Long creationTime) {
+        this.creationTime = creationTime;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.639095+01:00", comments="Source field: client_access.last_update_time")
     public Long getLastUpdateTime() {
         return lastUpdateTime;
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1001567+01:00", comments="Source field: client_access.termination_time")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.639095+01:00", comments="Source field: client_access.last_update_time")
+    public void setLastUpdateTime(Long lastUpdateTime) {
+        this.lastUpdateTime = lastUpdateTime;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.639095+01:00", comments="Source field: client_access.termination_time")
     public Long getTerminationTime() {
         return terminationTime;
     }
 
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.639095+01:00", comments="Source field: client_access.termination_time")
+    public void setTerminationTime(Long terminationTime) {
+        this.terminationTime = terminationTime;
+    }
+
     @Override
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1001567+01:00", comments="Source Table: client_access")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.639095+01:00", comments="Source Table: client_access")
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append(getClass().getSimpleName());
@@ -119,7 +174,7 @@ public class ClientAccessRecord {
     }
 
     @Override
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1011571+01:00", comments="Source Table: client_access")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.639095+01:00", comments="Source Table: client_access")
     public boolean equals(Object that) {
         if (this == that) {
             return true;
@@ -144,7 +199,7 @@ public class ClientAccessRecord {
     }
 
     @Override
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.1011571+01:00", comments="Source Table: client_access")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.639095+01:00", comments="Source Table: client_access")
     public int hashCode() {
         final int prime = 31;
         int result = 1;

@@ -238,10 +238,6 @@ public class ServiceInfo {
         return this.externalServiceURI;
     }
 
-    public void setMaster(final boolean isMaster) {
-        this.isMaster = isMaster;
-    }
-
     public String getLocalHostName() {
         try {
             return InetAddress.getLocalHost().getHostName();

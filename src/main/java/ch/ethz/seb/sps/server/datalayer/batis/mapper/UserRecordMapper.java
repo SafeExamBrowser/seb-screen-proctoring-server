@@ -1,252 +1,253 @@
 package ch.ethz.seb.sps.server.datalayer.batis.mapper;
 
 import static ch.ethz.seb.sps.server.datalayer.batis.mapper.UserRecordDynamicSqlSupport.*;
-import static org.mybatis.dynamic.sql.SqlBuilder.*;
+import static org.mybatis.dynamic.sql.SqlBuilder.isEqualTo;
 
+import ch.ethz.seb.sps.server.datalayer.batis.MyBatis3SelectModelAdapter;
 import ch.ethz.seb.sps.server.datalayer.batis.model.UserRecord;
-import java.util.List;
 import jakarta.annotation.Generated;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 import org.apache.ibatis.annotations.Arg;
 import org.apache.ibatis.annotations.ConstructorArgs;
-import org.apache.ibatis.annotations.DeleteProvider;
 import org.apache.ibatis.annotations.InsertProvider;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Options;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.ResultMap;
+import org.apache.ibatis.annotations.Results;
 import org.apache.ibatis.annotations.SelectProvider;
-import org.apache.ibatis.annotations.UpdateProvider;
 import org.apache.ibatis.type.JdbcType;
-import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.delete.DeleteDSL;
-import org.mybatis.dynamic.sql.delete.MyBatis3DeleteModelAdapter;
-import org.mybatis.dynamic.sql.delete.render.DeleteStatementProvider;
+import org.mybatis.dynamic.sql.BasicColumn;
+import org.mybatis.dynamic.sql.dsl.CountDSLCompleter;
+import org.mybatis.dynamic.sql.dsl.DeleteDSLCompleter;
+import org.mybatis.dynamic.sql.dsl.SelectDSLCompleter;
+import org.mybatis.dynamic.sql.dsl.UpdateDSL;
+import org.mybatis.dynamic.sql.dsl.UpdateDSLCompleter;
 import org.mybatis.dynamic.sql.insert.render.InsertStatementProvider;
-import org.mybatis.dynamic.sql.render.RenderingStrategy;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
-import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
 import org.mybatis.dynamic.sql.select.SelectDSL;
 import org.mybatis.dynamic.sql.select.render.SelectStatementProvider;
-import org.mybatis.dynamic.sql.update.MyBatis3UpdateModelAdapter;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
-import org.mybatis.dynamic.sql.update.render.UpdateStatementProvider;
 import org.mybatis.dynamic.sql.util.SqlProviderAdapter;
+import org.mybatis.dynamic.sql.util.mybatis3.CommonCountMapper;
+import org.mybatis.dynamic.sql.util.mybatis3.CommonDeleteMapper;
+import org.mybatis.dynamic.sql.util.mybatis3.CommonUpdateMapper;
+import org.mybatis.dynamic.sql.util.mybatis3.MyBatis3Utils;
 
 @Mapper
-public interface UserRecordMapper {
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:01.9902805+01:00", comments="Source Table: user")
-    @SelectProvider(type=SqlProviderAdapter.class, method="select")
-    long count(SelectStatementProvider selectStatement);
+public interface UserRecordMapper extends CommonCountMapper, CommonDeleteMapper, CommonUpdateMapper {
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.5664058+01:00", comments="Source Table: user")
+    BasicColumn[] selectList = BasicColumn.columnList(id, uuid, name, surname, username, password, email, language, timezone, roles, creationTime, lastUpdateTime, terminationTime, institutionId);
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:01.992662+01:00", comments="Source Table: user")
-    @DeleteProvider(type=SqlProviderAdapter.class, method="delete")
-    int delete(DeleteStatementProvider deleteStatement);
-
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:01.9936773+01:00", comments="Source Table: user")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.5463371+01:00", comments="Source Table: user")
     @InsertProvider(type=SqlProviderAdapter.class, method="insert")
-    @Options(useGeneratedKeys=true,keyProperty="record.id")
+    @Options(useGeneratedKeys=true, keyProperty="row.id", keyColumn="id")
     int insert(InsertStatementProvider<UserRecord> insertStatement);
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:01.9973063+01:00", comments="Source Table: user")
-    @SelectProvider(type=SqlProviderAdapter.class, method="select")
-    @ConstructorArgs({
-        @Arg(column="id", javaType=Long.class, jdbcType=JdbcType.BIGINT, id=true),
-        @Arg(column="uuid", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="name", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="surname", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="username", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="password", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="email", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="language", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="timezone", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="roles", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="creation_time", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="last_update_time", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="termination_time", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="institution_id", javaType=Long.class, jdbcType=JdbcType.BIGINT)
-    })
-    UserRecord selectOne(SelectStatementProvider selectStatement);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.5528686+01:00", comments="Source Table: user")
+    @InsertProvider(type=SqlProviderAdapter.class, method="insertMultipleWithGeneratedKeys")
+    @Options(useGeneratedKeys=true, keyProperty="records.id", keyColumn="id")
+    int insertMultiple(@Param("insertStatement") String insertStatement, @Param("records") List<UserRecord> records);
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:01.9983228+01:00", comments="Source Table: user")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.5538708+01:00", comments="Source Table: user")
     @SelectProvider(type=SqlProviderAdapter.class, method="select")
-    @ConstructorArgs({
-        @Arg(column="id", javaType=Long.class, jdbcType=JdbcType.BIGINT, id=true),
-        @Arg(column="uuid", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="name", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="surname", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="username", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="password", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="email", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="language", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="timezone", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="roles", javaType=String.class, jdbcType=JdbcType.VARCHAR),
-        @Arg(column="creation_time", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="last_update_time", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="termination_time", javaType=Long.class, jdbcType=JdbcType.BIGINT),
-        @Arg(column="institution_id", javaType=Long.class, jdbcType=JdbcType.BIGINT)
-    })
+    @Results(id="UserRecordResult")
+    @Arg(column="id", javaType=Long.class, jdbcType=JdbcType.BIGINT, id=true)
+    @Arg(column="uuid", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="name", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="surname", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="username", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="password", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="email", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="language", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="timezone", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="roles", javaType=String.class, jdbcType=JdbcType.VARCHAR)
+    @Arg(column="creation_time", javaType=Long.class, jdbcType=JdbcType.BIGINT)
+    @Arg(column="last_update_time", javaType=Long.class, jdbcType=JdbcType.BIGINT)
+    @Arg(column="termination_time", javaType=Long.class, jdbcType=JdbcType.BIGINT)
+    @Arg(column="institution_id", javaType=Long.class, jdbcType=JdbcType.BIGINT)
     List<UserRecord> selectMany(SelectStatementProvider selectStatement);
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:01.9993202+01:00", comments="Source Table: user")
-    @UpdateProvider(type=SqlProviderAdapter.class, method="update")
-    int update(UpdateStatementProvider updateStatement);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.5563792+01:00", comments="Source Table: user")
+    @SelectProvider(type=SqlProviderAdapter.class, method="select")
+    @ResultMap("UserRecordResult")
+    Optional<UserRecord> selectOne(SelectStatementProvider selectStatement);
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:01.9993202+01:00", comments="Source Table: user")
-    default QueryExpressionDSL<MyBatis3SelectModelAdapter<Long>> countByExample() {
-        return SelectDSL.selectWithMapper(this::count, SqlBuilder.count())
-                .from(userRecord);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.5583926+01:00", comments="Source Table: user")
+    default long count(CountDSLCompleter completer) {
+        return MyBatis3Utils.countFrom(this::count, userRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.0007862+01:00", comments="Source Table: user")
-    default DeleteDSL<MyBatis3DeleteModelAdapter<Integer>> deleteByExample() {
-        return DeleteDSL.deleteFromWithMapper(this::delete, userRecord);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.559395+01:00", comments="Source Table: user")
+    default int delete(DeleteDSLCompleter completer) {
+        return MyBatis3Utils.deleteFrom(this::delete, userRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.0017989+01:00", comments="Source Table: user")
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.559395+01:00", comments="Source Table: user")
     default int deleteByPrimaryKey(Long id_) {
-        return DeleteDSL.deleteFromWithMapper(this::delete, userRecord)
-                .where(id, isEqualTo(id_))
-                .build()
-                .execute();
+        return delete(c -> 
+            c.where(id, isEqualTo(id_))
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.0027993+01:00", comments="Source Table: user")
-    default int insert(UserRecord record) {
-        return insert(SqlBuilder.insert(record)
-                .into(userRecord)
-                .map(uuid).toProperty("uuid")
-                .map(name).toProperty("name")
-                .map(surname).toProperty("surname")
-                .map(username).toProperty("username")
-                .map(password).toProperty("password")
-                .map(email).toProperty("email")
-                .map(language).toProperty("language")
-                .map(timezone).toProperty("timezone")
-                .map(roles).toProperty("roles")
-                .map(creationTime).toProperty("creationTime")
-                .map(lastUpdateTime).toProperty("lastUpdateTime")
-                .map(terminationTime).toProperty("terminationTime")
-                .map(institutionId).toProperty("institutionId")
-                .build()
-                .render(RenderingStrategy.MYBATIS3));
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.5604094+01:00", comments="Source Table: user")
+    default int insert(UserRecord row) {
+        return MyBatis3Utils.insert(this::insert, row, userRecord, c ->
+            c.withMappedColumn(uuid)
+            .withMappedColumn(name)
+            .withMappedColumn(surname)
+            .withMappedColumn(username)
+            .withMappedColumn(password)
+            .withMappedColumn(email)
+            .withMappedColumn(language)
+            .withMappedColumn(timezone)
+            .withMappedColumn(roles)
+            .withMappedColumn(creationTime)
+            .withMappedColumn(lastUpdateTime)
+            .withMappedColumn(terminationTime)
+            .withMappedColumn(institutionId)
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.0044129+01:00", comments="Source Table: user")
-    default int insertSelective(UserRecord record) {
-        return insert(SqlBuilder.insert(record)
-                .into(userRecord)
-                .map(uuid).toPropertyWhenPresent("uuid", record::getUuid)
-                .map(name).toPropertyWhenPresent("name", record::getName)
-                .map(surname).toPropertyWhenPresent("surname", record::getSurname)
-                .map(username).toPropertyWhenPresent("username", record::getUsername)
-                .map(password).toPropertyWhenPresent("password", record::getPassword)
-                .map(email).toPropertyWhenPresent("email", record::getEmail)
-                .map(language).toPropertyWhenPresent("language", record::getLanguage)
-                .map(timezone).toPropertyWhenPresent("timezone", record::getTimezone)
-                .map(roles).toPropertyWhenPresent("roles", record::getRoles)
-                .map(creationTime).toPropertyWhenPresent("creationTime", record::getCreationTime)
-                .map(lastUpdateTime).toPropertyWhenPresent("lastUpdateTime", record::getLastUpdateTime)
-                .map(terminationTime).toPropertyWhenPresent("terminationTime", record::getTerminationTime)
-                .map(institutionId).toPropertyWhenPresent("institutionId", record::getInstitutionId)
-                .build()
-                .render(RenderingStrategy.MYBATIS3));
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.5624055+01:00", comments="Source Table: user")
+    default int insertMultiple(Collection<UserRecord> records) {
+        return MyBatis3Utils.insertMultipleWithGeneratedKeys(this::insertMultiple, records, userRecord, c ->
+            c.withMappedColumn(uuid)
+            .withMappedColumn(name)
+            .withMappedColumn(surname)
+            .withMappedColumn(username)
+            .withMappedColumn(password)
+            .withMappedColumn(email)
+            .withMappedColumn(language)
+            .withMappedColumn(timezone)
+            .withMappedColumn(roles)
+            .withMappedColumn(creationTime)
+            .withMappedColumn(lastUpdateTime)
+            .withMappedColumn(terminationTime)
+            .withMappedColumn(institutionId)
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.0054115+01:00", comments="Source Table: user")
-    default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<UserRecord>>> selectByExample() {
-        return SelectDSL.selectWithMapper(this::selectMany, id, uuid, name, surname, username, password, email, language, timezone, roles, creationTime, lastUpdateTime, terminationTime, institutionId)
-                .from(userRecord);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.5644022+01:00", comments="Source Table: user")
+    default int insertSelective(UserRecord row) {
+        return MyBatis3Utils.insert(this::insert, row, userRecord, c ->
+            c.withMappedColumnWhenPresent(uuid, row::getUuid)
+            .withMappedColumnWhenPresent(name, row::getName)
+            .withMappedColumnWhenPresent(surname, row::getSurname)
+            .withMappedColumnWhenPresent(username, row::getUsername)
+            .withMappedColumnWhenPresent(password, row::getPassword)
+            .withMappedColumnWhenPresent(email, row::getEmail)
+            .withMappedColumnWhenPresent(language, row::getLanguage)
+            .withMappedColumnWhenPresent(timezone, row::getTimezone)
+            .withMappedColumnWhenPresent(roles, row::getRoles)
+            .withMappedColumnWhenPresent(creationTime, row::getCreationTime)
+            .withMappedColumnWhenPresent(lastUpdateTime, row::getLastUpdateTime)
+            .withMappedColumnWhenPresent(terminationTime, row::getTerminationTime)
+            .withMappedColumnWhenPresent(institutionId, row::getInstitutionId)
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.0066064+01:00", comments="Source Table: user")
-    default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<UserRecord>>> selectDistinctByExample() {
-        return SelectDSL.selectDistinctWithMapper(this::selectMany, id, uuid, name, surname, username, password, email, language, timezone, roles, creationTime, lastUpdateTime, terminationTime, institutionId)
-                .from(userRecord);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.5674044+01:00", comments="Source Table: user")
+    default Optional<UserRecord> selectOne(SelectDSLCompleter completer) {
+        return MyBatis3Utils.selectOne(this::selectOne, selectList, userRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.007887+01:00", comments="Source Table: user")
-    default UserRecord selectByPrimaryKey(Long id_) {
-        return SelectDSL.selectWithMapper(this::selectOne, id, uuid, name, surname, username, password, email, language, timezone, roles, creationTime, lastUpdateTime, terminationTime, institutionId)
-                .from(userRecord)
-                .where(id, isEqualTo(id_))
-                .build()
-                .execute();
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.5684062+01:00", comments="Source Table: user")
+    default List<UserRecord> select(SelectDSLCompleter completer) {
+        return MyBatis3Utils.selectList(this::selectMany, selectList, userRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.0089047+01:00", comments="Source Table: user")
-    default UpdateDSL<MyBatis3UpdateModelAdapter<Integer>> updateByExample(UserRecord record) {
-        return UpdateDSL.updateWithMapper(this::update, userRecord)
-                .set(uuid).equalTo(record::getUuid)
-                .set(name).equalTo(record::getName)
-                .set(surname).equalTo(record::getSurname)
-                .set(username).equalTo(record::getUsername)
-                .set(password).equalTo(record::getPassword)
-                .set(email).equalTo(record::getEmail)
-                .set(language).equalTo(record::getLanguage)
-                .set(timezone).equalTo(record::getTimezone)
-                .set(roles).equalTo(record::getRoles)
-                .set(creationTime).equalTo(record::getCreationTime)
-                .set(lastUpdateTime).equalTo(record::getLastUpdateTime)
-                .set(terminationTime).equalTo(record::getTerminationTime)
-                .set(institutionId).equalTo(record::getInstitutionId);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.5694051+01:00", comments="Source Table: user")
+    default List<UserRecord> selectDistinct(SelectDSLCompleter completer) {
+        return MyBatis3Utils.selectDistinct(this::selectMany, selectList, userRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.0099006+01:00", comments="Source Table: user")
-    default UpdateDSL<MyBatis3UpdateModelAdapter<Integer>> updateByExampleSelective(UserRecord record) {
-        return UpdateDSL.updateWithMapper(this::update, userRecord)
-                .set(uuid).equalToWhenPresent(record::getUuid)
-                .set(name).equalToWhenPresent(record::getName)
-                .set(surname).equalToWhenPresent(record::getSurname)
-                .set(username).equalToWhenPresent(record::getUsername)
-                .set(password).equalToWhenPresent(record::getPassword)
-                .set(email).equalToWhenPresent(record::getEmail)
-                .set(language).equalToWhenPresent(record::getLanguage)
-                .set(timezone).equalToWhenPresent(record::getTimezone)
-                .set(roles).equalToWhenPresent(record::getRoles)
-                .set(creationTime).equalToWhenPresent(record::getCreationTime)
-                .set(lastUpdateTime).equalToWhenPresent(record::getLastUpdateTime)
-                .set(terminationTime).equalToWhenPresent(record::getTerminationTime)
-                .set(institutionId).equalToWhenPresent(record::getInstitutionId);
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.5699622+01:00", comments="Source Table: user")
+    default Optional<UserRecord> selectByPrimaryKey(Long id_) {
+        return selectOne(c ->
+            c.where(id, isEqualTo(id_))
+        );
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.0109013+01:00", comments="Source Table: user")
-    default int updateByPrimaryKey(UserRecord record) {
-        return UpdateDSL.updateWithMapper(this::update, userRecord)
-                .set(uuid).equalTo(record::getUuid)
-                .set(name).equalTo(record::getName)
-                .set(surname).equalTo(record::getSurname)
-                .set(username).equalTo(record::getUsername)
-                .set(password).equalTo(record::getPassword)
-                .set(email).equalTo(record::getEmail)
-                .set(language).equalTo(record::getLanguage)
-                .set(timezone).equalTo(record::getTimezone)
-                .set(roles).equalTo(record::getRoles)
-                .set(creationTime).equalTo(record::getCreationTime)
-                .set(lastUpdateTime).equalTo(record::getLastUpdateTime)
-                .set(terminationTime).equalTo(record::getTerminationTime)
-                .set(institutionId).equalTo(record::getInstitutionId)
-                .where(id, isEqualTo(record::getId))
-                .build()
-                .execute();
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.5709733+01:00", comments="Source Table: user")
+    default int update(UpdateDSLCompleter completer) {
+        return MyBatis3Utils.update(this::update, userRecord, completer);
     }
 
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-11-25T14:07:02.0129002+01:00", comments="Source Table: user")
-    default int updateByPrimaryKeySelective(UserRecord record) {
-        return UpdateDSL.updateWithMapper(this::update, userRecord)
-                .set(uuid).equalToWhenPresent(record::getUuid)
-                .set(name).equalToWhenPresent(record::getName)
-                .set(surname).equalToWhenPresent(record::getSurname)
-                .set(username).equalToWhenPresent(record::getUsername)
-                .set(password).equalToWhenPresent(record::getPassword)
-                .set(email).equalToWhenPresent(record::getEmail)
-                .set(language).equalToWhenPresent(record::getLanguage)
-                .set(timezone).equalToWhenPresent(record::getTimezone)
-                .set(roles).equalToWhenPresent(record::getRoles)
-                .set(creationTime).equalToWhenPresent(record::getCreationTime)
-                .set(lastUpdateTime).equalToWhenPresent(record::getLastUpdateTime)
-                .set(terminationTime).equalToWhenPresent(record::getTerminationTime)
-                .set(institutionId).equalToWhenPresent(record::getInstitutionId)
-                .where(id, isEqualTo(record::getId))
-                .build()
-                .execute();
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.5709733+01:00", comments="Source Table: user")
+    static UpdateDSL updateAllColumns(UserRecord row, UpdateDSL dsl) {
+        return dsl.set(id).equalTo(row::getId)
+                .set(uuid).equalTo(row::getUuid)
+                .set(name).equalTo(row::getName)
+                .set(surname).equalTo(row::getSurname)
+                .set(username).equalTo(row::getUsername)
+                .set(password).equalTo(row::getPassword)
+                .set(email).equalTo(row::getEmail)
+                .set(language).equalTo(row::getLanguage)
+                .set(timezone).equalTo(row::getTimezone)
+                .set(roles).equalTo(row::getRoles)
+                .set(creationTime).equalTo(row::getCreationTime)
+                .set(lastUpdateTime).equalTo(row::getLastUpdateTime)
+                .set(terminationTime).equalTo(row::getTerminationTime)
+                .set(institutionId).equalTo(row::getInstitutionId);
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.5729712+01:00", comments="Source Table: user")
+    static UpdateDSL updateSelectiveColumns(UserRecord row, UpdateDSL dsl) {
+        return dsl.set(id).equalToWhenPresent(row::getId)
+                .set(uuid).equalToWhenPresent(row::getUuid)
+                .set(name).equalToWhenPresent(row::getName)
+                .set(surname).equalToWhenPresent(row::getSurname)
+                .set(username).equalToWhenPresent(row::getUsername)
+                .set(password).equalToWhenPresent(row::getPassword)
+                .set(email).equalToWhenPresent(row::getEmail)
+                .set(language).equalToWhenPresent(row::getLanguage)
+                .set(timezone).equalToWhenPresent(row::getTimezone)
+                .set(roles).equalToWhenPresent(row::getRoles)
+                .set(creationTime).equalToWhenPresent(row::getCreationTime)
+                .set(lastUpdateTime).equalToWhenPresent(row::getLastUpdateTime)
+                .set(terminationTime).equalToWhenPresent(row::getTerminationTime)
+                .set(institutionId).equalToWhenPresent(row::getInstitutionId);
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.5744822+01:00", comments="Source Table: user")
+    default int updateByPrimaryKey(UserRecord row) {
+        return update(c ->
+            c.set(uuid).equalTo(row::getUuid)
+            .set(name).equalTo(row::getName)
+            .set(surname).equalTo(row::getSurname)
+            .set(username).equalTo(row::getUsername)
+            .set(password).equalTo(row::getPassword)
+            .set(email).equalTo(row::getEmail)
+            .set(language).equalTo(row::getLanguage)
+            .set(timezone).equalTo(row::getTimezone)
+            .set(roles).equalTo(row::getRoles)
+            .set(creationTime).equalTo(row::getCreationTime)
+            .set(lastUpdateTime).equalTo(row::getLastUpdateTime)
+            .set(terminationTime).equalTo(row::getTerminationTime)
+            .set(institutionId).equalTo(row::getInstitutionId)
+            .where(id, isEqualTo(row::getId))
+        );
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", date="2026-12-10T09:28:09.575493+01:00", comments="Source Table: user")
+    default int updateByPrimaryKeySelective(UserRecord row) {
+        return update(c ->
+            c.set(uuid).equalToWhenPresent(row::getUuid)
+            .set(name).equalToWhenPresent(row::getName)
+            .set(surname).equalToWhenPresent(row::getSurname)
+            .set(username).equalToWhenPresent(row::getUsername)
+            .set(password).equalToWhenPresent(row::getPassword)
+            .set(email).equalToWhenPresent(row::getEmail)
+            .set(language).equalToWhenPresent(row::getLanguage)
+            .set(timezone).equalToWhenPresent(row::getTimezone)
+            .set(roles).equalToWhenPresent(row::getRoles)
+            .set(creationTime).equalToWhenPresent(row::getCreationTime)
+            .set(lastUpdateTime).equalToWhenPresent(row::getLastUpdateTime)
+            .set(terminationTime).equalToWhenPresent(row::getTerminationTime)
+            .set(institutionId).equalToWhenPresent(row::getInstitutionId)
+            .where(id, isEqualTo(row::getId))
+        );
     }
 
     @Generated(value="org.mybatis.generator.api.MyBatisGenerator")
@@ -254,8 +255,8 @@ public interface UserRecordMapper {
     @ConstructorArgs({@Arg(column="id", javaType=Long.class, jdbcType=JdbcType.BIGINT, id=true)})
     List<Long> selectIds(SelectStatementProvider select);
 
-    default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<Long>>> selectIdsByExample() {
-        return SelectDSL.selectDistinctWithMapper(this::selectIds, id)
+    default org.mybatis.dynamic.sql.select.QueryExpressionDSL<MyBatis3SelectModelAdapter<List<Long>>> selectIdsByExample() {
+        return SelectDSL.selectDistinct(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectIds), id)
                         .from(userRecord);
     }
 }

@@ -158,7 +158,7 @@ public class AdminProctorController {
                 pageNumber,
                 pageSize,
                 sort,
-                ScreenshotDataRecordDynamicSqlSupport.screenshotDataRecord.tableNameAtRuntime(),
+                ScreenshotDataRecordDynamicSqlSupport.screenshotDataRecord.tableName(),
                 () -> this.groupDAO.getGroupsWithExamData(filterMap, readPrivilegedPredication))
                 .getOrThrow();
     }
@@ -474,7 +474,7 @@ public class AdminProctorController {
                 pageNumber,
                 pageSize,
                 sortBy,
-                ScreenshotDataRecordDynamicSqlSupport.screenshotDataRecord.tableNameAtRuntime(),
+                ScreenshotDataRecordDynamicSqlSupport.screenshotDataRecord.tableName(),
                 () -> preProcessGroupCriteria(filterMap),
                 () -> queryScreenshots(filterMap))
                 .getOrThrow();
@@ -699,7 +699,7 @@ public class AdminProctorController {
             preProcessGroupCriteria(filterMap);
             this.paginationService.setUnlimitedPagination(
                     sortBy,
-                    SessionRecordDynamicSqlSupport.sessionRecord.tableNameAtRuntime());
+                    SessionRecordDynamicSqlSupport.sessionRecord.tableName());
 
             final Collection<SessionSearchResult> result = querySessions(filterMap)
                     .getOrThrow();
@@ -717,7 +717,7 @@ public class AdminProctorController {
                         pageNumber,
                         pageSize,
                         sortBy,
-                        SessionRecordDynamicSqlSupport.sessionRecord.tableNameAtRuntime(),
+                        SessionRecordDynamicSqlSupport.sessionRecord.tableName(),
                         () -> preProcessGroupCriteria(filterMap),
                         () -> querySessions(filterMap))
                 .getOrThrow();

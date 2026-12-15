@@ -8,7 +8,7 @@ import org.apache.ibatis.annotations.ConstructorArgs;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.SelectProvider;
 import org.apache.ibatis.type.JdbcType;
-import org.mybatis.dynamic.sql.select.MyBatis3SelectModelAdapter;
+import ch.ethz.seb.sps.server.datalayer.batis.MyBatis3SelectModelAdapter;
 import org.mybatis.dynamic.sql.select.QueryExpressionDSL;
 import org.mybatis.dynamic.sql.select.SelectDSL;
 import org.mybatis.dynamic.sql.select.render.SelectStatementProvider;
@@ -25,7 +25,7 @@ public interface SearchApplicationMapper {
     List<Long> selectDistinctGroupIds(SelectStatementProvider select);
 
     default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<Long>>> selectDistinctGroupIds() {
-        return SelectDSL.selectDistinctWithMapper(this::selectDistinctGroupIds, GroupRecordDynamicSqlSupport.id)
+        return SelectDSL.selectDistinct(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectDistinctGroupIds), GroupRecordDynamicSqlSupport.id)
                 .from(GroupRecordDynamicSqlSupport.groupRecord);
     }
 
@@ -35,7 +35,9 @@ public interface SearchApplicationMapper {
     List<String> selectDistinctMetadataAppForExam(SelectStatementProvider select);
 
     default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<String>>> selectDistinctMetadataAppForExam() {
-        return SelectDSL.selectWithMapper(this::selectDistinctMetadataAppForExam)
+        // NOTE: the id column is only a placeholder, mybatis-dynamic-sql 2.x needs at least one column in the select
+        //       list. The CustomSQLProvider replaces the whole select list anyway
+        return SelectDSL.select(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectDistinctMetadataAppForExam), ScreenshotDataRecordDynamicSqlSupport.id)
                 .from(ScreenshotDataRecordDynamicSqlSupport.screenshotDataRecord);
     }
 
@@ -45,7 +47,9 @@ public interface SearchApplicationMapper {
     List<String> selectDistinctWindowTitle(SelectStatementProvider select);
 
     default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<String>>> selectDistinctWindowTitle() {
-        return SelectDSL.selectWithMapper(this::selectDistinctWindowTitle)
+        // NOTE: the id column is only a placeholder, mybatis-dynamic-sql 2.x needs at least one column in the select
+        //       list. The CustomSQLProvider replaces the whole select list anyway
+        return SelectDSL.select(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectDistinctWindowTitle), ScreenshotDataRecordDynamicSqlSupport.id)
                 .from(ScreenshotDataRecordDynamicSqlSupport.screenshotDataRecord);
     }
 
@@ -61,7 +65,9 @@ public interface SearchApplicationMapper {
     List<UserListForApplicationSearch> selectUserListForApplicationSearch(SelectStatementProvider select);
 
     default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<UserListForApplicationSearch>>> selectUserListForApplicationSearch() {
-        return SelectDSL.selectWithMapper(this::selectUserListForApplicationSearch)
+        // NOTE: the id column is only a placeholder, mybatis-dynamic-sql 2.x needs at least one column in the select
+        //       list. The CustomSQLProvider replaces the whole select list anyway
+        return SelectDSL.select(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectUserListForApplicationSearch), ScreenshotDataRecordDynamicSqlSupport.id)
                 .from(ScreenshotDataRecordDynamicSqlSupport.screenshotDataRecord);
     }
 
@@ -72,7 +78,7 @@ public interface SearchApplicationMapper {
     List<Long> selectTimestampListForApplicationSearch(SelectStatementProvider select);
 
     default QueryExpressionDSL<MyBatis3SelectModelAdapter<List<Long>>> selectTimestampListForApplicationSearch() {
-        return SelectDSL.selectWithMapper(this::selectTimestampListForApplicationSearch, ScreenshotDataRecordDynamicSqlSupport.timestamp)
+        return SelectDSL.select(selectModel -> MyBatis3SelectModelAdapter.of(selectModel, this::selectTimestampListForApplicationSearch), ScreenshotDataRecordDynamicSqlSupport.timestamp)
                 .from(ScreenshotDataRecordDynamicSqlSupport.screenshotDataRecord);
     }
 

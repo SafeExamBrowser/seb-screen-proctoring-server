@@ -86,7 +86,7 @@ public abstract class ActivatableEntityController<T extends Entity & Activatable
                 pageNumber,
                 pageSize,
                 sort,
-                getSQLTableOfEntity().tableNameAtRuntime(),
+                getSQLTableOfEntity().tableName(),
                 () -> getAll(filterMap, readPrivilegedPredication)).getOrThrow();
     }
 
@@ -127,7 +127,7 @@ public abstract class ActivatableEntityController<T extends Entity & Activatable
                 pageNumber,
                 pageSize,
                 sort,
-                getSQLTableOfEntity().tableNameAtRuntime(),
+                getSQLTableOfEntity().tableName(),
                 () -> getAll(filterMap, readPrivilegedPredication)).getOrThrow();
     }
 

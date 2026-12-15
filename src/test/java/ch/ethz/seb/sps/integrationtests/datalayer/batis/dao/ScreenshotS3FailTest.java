@@ -69,9 +69,9 @@ public class ScreenshotS3FailTest extends ServiceTest_FULL_RDBMS {
             sqlSessionTemplate.flushStatements();
         }
         
-        Long num = screenshotDataRecordMapper.countByExample().build().execute();
+        long num = screenshotDataRecordMapper.count(c -> c);
 
-        assertEquals(1, (long) num);
+        assertEquals(1, num);
 
     }
 
@@ -115,7 +115,7 @@ public class ScreenshotS3FailTest extends ServiceTest_FULL_RDBMS {
             
         }
 
-        Long num = screenshotDataRecordMapper.countByExample().build().execute();
-        assertEquals(1, (long) num);
+        long num = screenshotDataRecordMapper.count(c -> c);
+        assertEquals(1, num);
     }
 }

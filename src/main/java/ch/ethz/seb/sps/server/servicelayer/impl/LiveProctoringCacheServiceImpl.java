@@ -32,7 +32,6 @@ import org.apache.ibatis.session.ExecutorType;
 import org.apache.ibatis.session.SqlSessionFactory;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -230,13 +229,9 @@ public class LiveProctoringCacheServiceImpl implements LiveProctoringCacheServic
             this.transactionTemplate.executeWithoutResult(status -> {
                 batch.forEach(data -> {
                     if (data.record.getId() != null) {
-                        UpdateDSL.updateWithMapper(
-                                        screenshotDataLiveCacheRecordMapper::update,
-                                        ScreenshotDataLiveCacheRecordDynamicSqlSupport.screenshotDataLiveCacheRecord)
+                        screenshotDataLiveCacheRecordMapper.update(c -> c
                                 .set(ScreenshotDataLiveCacheRecordDynamicSqlSupport.idLatestSsd).equalTo(data.record.getId())
-                                .where(ScreenshotDataLiveCacheRecordDynamicSqlSupport.sessionUuid, isEqualTo(data.record.getSessionUuid()))
-                                .build()
-                                .execute();
+                                .where(ScreenshotDataLiveCacheRecordDynamicSqlSupport.sessionUuid, isEqualTo(data.record.getSessionUuid())));
                     }
                 });
                 this.sqlSessionTemplate.flushStatements();

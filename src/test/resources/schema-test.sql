@@ -216,7 +216,7 @@ CREATE TABLE IF NOT EXISTS `additional_attribute` (
   `entity_type` VARCHAR(45) NOT NULL,
   `entity_id` BIGINT NOT NULL,
   `name` VARCHAR(255) NOT NULL,
-  `value` VARCHAR(255) NULL,
+  `value` VARCHAR(4000) NULL,
   PRIMARY KEY (`id`));
 
 

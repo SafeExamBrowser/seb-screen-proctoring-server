@@ -11,21 +11,12 @@ package ch.ethz.seb.sps.server.datalayer.dao.impl;
 import static ch.ethz.seb.sps.server.datalayer.batis.mapper.UserRecordDynamicSqlSupport.*;
 import static org.mybatis.dynamic.sql.SqlBuilder.*;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.joda.time.DateTimeZone;
 import org.mybatis.dynamic.sql.SqlBuilder;
-import org.mybatis.dynamic.sql.update.UpdateDSL;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -84,6 +75,12 @@ public class UserDAOBatis implements UserDAO {
     @Override
     @Transactional(readOnly = true)
     public Result<ServerUser> byUsername(final String username) {
+        return recordByUsernameActive(username)
+                .map(this::sebServerUserFromRecord);
+    }
+
+    @Override
+    public Result<ServerUser> existsUserByUsername(String username) {
         return recordByUsername(username)
                 .map(this::sebServerUserFromRecord);
     }
@@ -92,19 +89,15 @@ public class UserDAOBatis implements UserDAO {
     @Transactional(readOnly = true)
     public Result<UserInfo> byPK(final Long id) {
         return Result.tryCatch(() -> {
-            final UserRecord record = this.userRecordMapper
-                    .selectByPrimaryKey(id);
-
-            if (record == null) {
-                throw new NoResourceFoundException(EntityType.USER, "For id: " + id);
-            }
-
-            return record;
+            return this.userRecordMapper
+                    .selectByPrimaryKey(id)
+                    .orElseThrow(() -> new NoResourceFoundException(EntityType.USER, "For id: " + id));
         })
                 .map(this::toDomainModel);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Result<UserInfo> byModelId(final String id) {
         try {
             return this.byPK(Long.parseLong(id));
@@ -143,11 +136,9 @@ public class UserDAOBatis implements UserDAO {
             return false;
         }
 
-        return this.userRecordMapper.countByExample()
+        return this.userRecordMapper.count(c -> c
                 .where(UserRecordDynamicSqlSupport.id, isEqualTo(pk))
-                .and(UserRecordDynamicSqlSupport.terminationTime, SqlBuilder.isNull())
-                .build()
-                .execute() > 0;
+                .and(UserRecordDynamicSqlSupport.terminationTime, SqlBuilder.isNull())) > 0;
     }
 
     @Override
@@ -160,7 +151,7 @@ public class UserDAOBatis implements UserDAO {
             final Boolean active = filterMap.getBooleanObject(API.ACTIVE_FILTER);
 
             return this.userRecordMapper
-                    .selectByExample()
+                    .select(c -> c
                     .where(
                             UserRecordDynamicSqlSupport.terminationTime,
                             (active != null) ? active ? SqlBuilder.isNull() : SqlBuilder.isNotNull()
@@ -189,9 +180,7 @@ public class UserDAOBatis implements UserDAO {
                             UserRecordDynamicSqlSupport.id,
                             SqlBuilder.isInWhenPresent((prePredicated == null)
                                     ? Collections.emptyList()
-                                    : prePredicated))
-                    .build()
-                    .execute()
+                                    : prePredicated)))
                     .stream()
                     .map(this::toDomainModel)
                     .collect(Collectors.toList());
@@ -223,10 +212,8 @@ public class UserDAOBatis implements UserDAO {
                 return Collections.emptyList();
             }
 
-            return this.userRecordMapper.selectByExample()
-                    .where(UserRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks)))
-                    .build()
-                    .execute()
+            return this.userRecordMapper.select(c -> c
+                    .where(UserRecordDynamicSqlSupport.id, isIn(new ArrayList<>(pks))))
                     .stream()
                     .map(this::toDomainModel)
                     .collect(Collectors.toList());
@@ -265,7 +252,9 @@ public class UserDAOBatis implements UserDAO {
 
             this.userRecordMapper.insert(recordToSave);
             final Long newUserPK = recordToSave.getId();
-            return this.userRecordMapper.selectByPrimaryKey(newUserPK);
+            return this.userRecordMapper
+                    .selectByPrimaryKey(newUserPK)
+                    .orElseThrow(() -> new NoResourceFoundException(EntityType.USER, String.valueOf(newUserPK)));
         })
                 .map(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -276,6 +265,7 @@ public class UserDAOBatis implements UserDAO {
     public Result<UserInfo> synchronizeUserAccount(final UserMod userData) {
         return Result.tryCatch(() -> {
 
+            final String newPassword = userData.getNewPassword() != null ? userData.getNewPassword().toString() : null;
             // check if user already exists
             final Result<UserRecord> userRecord = this
                     .recordByUUID(userData.uuid)
@@ -284,6 +274,9 @@ public class UserDAOBatis implements UserDAO {
             if (userRecord.hasError() && userRecord.getError() instanceof NoResourceFoundException) {
                 // user do not exist yet. create new one with the given attributes
                 checkUniqueUsername(userData);
+                if (newPassword == null) {
+                    throw new IllegalArgumentException("No Password sent for new user: " + userData.username);
+                }
                 final long now = Utils.getMillisecondsNow();
                 final UserRecord recordToSave = new UserRecord(
                         null,
@@ -291,7 +284,7 @@ public class UserDAOBatis implements UserDAO {
                         userData.name,
                         userData.surname,
                         userData.username,
-                        userData.getNewPassword().toString(),
+                        newPassword,
                         userData.email,
                         userData.language.toLanguageTag(),
                         userData.timeZone.getID(),
@@ -302,18 +295,30 @@ public class UserDAOBatis implements UserDAO {
                         userData.institutionId);
 
                 this.userRecordMapper.insert(recordToSave);
-                return this.userRecordMapper.selectByPrimaryKey(recordToSave.getId());
+                return this.userRecordMapper
+                        .selectByPrimaryKey(recordToSave.getId())
+                        .orElseThrow(() -> new NoResourceFoundException(
+                                EntityType.USER,
+                                String.valueOf(recordToSave.getId())));
 
             } else {
+
+
                 // user already exists. do sync user data for existing user
                 final UserRecord record = userRecord.getOrThrow();
+                // check that there is no other user with the same username or email
+                // NOTE: exclude the found user by its own uuid, since it might have been found by username
+                //       with another uuid than the one given by the synchronization data
+                checkUniqueUsername(userData.username, record.getUuid());
+                checkUniqueMailAddress(userData.email, record.getUuid());
+
                 final UserRecord newRecord = new UserRecord(
                         record.getId(),
                         null,
                         userData.name,
                         userData.surname,
                         userData.username,
-                        userData.getNewPassword().toString(),
+                        newPassword,
                         userData.email,
                         userData.language.toLanguageTag(),
                         userData.timeZone.getID(),
@@ -324,7 +329,11 @@ public class UserDAOBatis implements UserDAO {
                         userData.institutionId);
 
                 this.userRecordMapper.updateByPrimaryKeySelective(newRecord);
-                return this.userRecordMapper.selectByPrimaryKey(record.getId());
+                return this.userRecordMapper
+                        .selectByPrimaryKey(record.getId())
+                        .orElseThrow(() -> new NoResourceFoundException(
+                                EntityType.USER,
+                                String.valueOf(record.getId())));
             }
         })
                 .map(this::toDomainModel)
@@ -357,7 +366,11 @@ public class UserDAOBatis implements UserDAO {
                             data.institutionId);
 
                     this.userRecordMapper.updateByPrimaryKeySelective(newRecord);
-                    return this.userRecordMapper.selectByPrimaryKey(record.getId());
+                    return this.userRecordMapper
+                            .selectByPrimaryKey(record.getId())
+                            .orElseThrow(() -> new NoResourceFoundException(
+                                    EntityType.USER,
+                                    String.valueOf(record.getId())));
                 })
                 .map(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -374,19 +387,15 @@ public class UserDAOBatis implements UserDAO {
             }
 
             // get all user records for later processing
-            final List<UserRecord> users = this.userRecordMapper.selectByExample()
-                    .where(UserRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            final List<UserRecord> users = this.userRecordMapper.select(c -> c
+                    .where(UserRecordDynamicSqlSupport.id, isIn(ids)));
 
             // delete all involved entity privileges
             users.forEach(user -> this.entityPrivilegeDAO.deleteAllPrivilegesForUser(user.getUuid()));
 
             // then delete the user account
-            this.userRecordMapper.deleteByExample()
-                    .where(UserRecordDynamicSqlSupport.id, isIn(ids))
-                    .build()
-                    .execute();
+            this.userRecordMapper.delete(c -> c
+                    .where(UserRecordDynamicSqlSupport.id, isIn(ids)));
 
             return users.stream()
                     .map(rec -> new EntityKey(rec.getUuid(), EntityType.USER))
@@ -397,10 +406,10 @@ public class UserDAOBatis implements UserDAO {
     @Override
     @Transactional
     public Result<UserInfo> changePassword(final String modelId, final CharSequence newPassword) {
-        return recordByUUID(modelId)
-                .map(record -> {
+        return byModelId(modelId)
+                .map(userInfo -> {
                     final UserRecord newRecord = new UserRecord(
-                            record.getId(),
+                            userInfo.id,
                             null,
                             null,
                             null,
@@ -415,7 +424,11 @@ public class UserDAOBatis implements UserDAO {
                             null,
                             null);
                     this.userRecordMapper.updateByPrimaryKeySelective(newRecord);
-                    return this.userRecordMapper.selectByPrimaryKey(record.getId());
+                    return this.userRecordMapper
+                            .selectByPrimaryKey(userInfo.id)
+                            .orElseThrow(() -> new NoResourceFoundException(
+                                    EntityType.USER,
+                                    String.valueOf(userInfo.id)));
                 })
                 .map(this::toDomainModel)
                 .onError(TransactionHandler::rollback);
@@ -429,12 +442,10 @@ public class UserDAOBatis implements UserDAO {
 
                     final long now = Utils.getMillisecondsNow();
 
-                    UpdateDSL.updateWithMapper(this.userRecordMapper::update, userRecord)
+                    this.userRecordMapper.update(c -> c
                             .set(lastUpdateTime).equalTo(now)
-                            .set(terminationTime).equalTo(() -> active ? null : now)
-                            .where(id, isEqualTo(pk))
-                            .build()
-                            .execute();
+                            .set(terminationTime).equalToOrNull(active ? null : now)
+                            .where(id, isEqualTo(pk)));
 
                     return entityKey;
                 });
@@ -457,25 +468,28 @@ public class UserDAOBatis implements UserDAO {
         });
     }
 
+    private Result<UserRecord> recordByUsernameActive(final String username) {
+        return getSingleResource(
+                username,
+                this.userRecordMapper
+                        .select(c -> c
+                                .where(UserRecordDynamicSqlSupport.username, isEqualTo(username))
+                                .and(UserRecordDynamicSqlSupport.terminationTime, SqlBuilder.isNull())));
+    }
+
     private Result<UserRecord> recordByUsername(final String username) {
         return getSingleResource(
                 username,
                 this.userRecordMapper
-                        .selectByExample()
-                        .where(UserRecordDynamicSqlSupport.username, isEqualTo(username))
-                        .and(UserRecordDynamicSqlSupport.terminationTime, SqlBuilder.isNull())
-                        .build()
-                        .execute());
+                        .select(c -> c.where(UserRecordDynamicSqlSupport.username, isEqualTo(username))));
     }
 
     private Result<UserRecord> recordByUUID(final String uuid) {
         return getSingleResource(
                 uuid,
                 this.userRecordMapper
-                        .selectByExample()
-                        .where(UserRecordDynamicSqlSupport.uuid, isEqualTo(uuid))
-                        .build()
-                        .execute());
+                        .select(c -> c
+                                .where(UserRecordDynamicSqlSupport.uuid, isEqualTo(uuid))));
     }
 
     private UserInfo toDomainModel(final UserRecord record) {
@@ -511,7 +525,7 @@ public class UserDAOBatis implements UserDAO {
                     .getOrThrow();
 
         } catch (final Exception e) {
-            log.error("Failed to get entity privileges for Exam: {}", id, e);
+            log.error("Failed to get entity privileges for User: {}", id, e);
             return Collections.emptyList();
         }
     }
@@ -549,15 +563,20 @@ public class UserDAOBatis implements UserDAO {
     }
 
     private void checkUniqueUsername(final UserAccount userAccount) {
-        // check same username already exists
-        final Long otherUsersWithSameName = this.userRecordMapper
-                .countByExample()
-                .where(UserRecordDynamicSqlSupport.username, isEqualTo(userAccount.getUsername()))
-                .and(UserRecordDynamicSqlSupport.uuid, isNotEqualToWhenPresent(userAccount.getModelId()))
-                .build()
-                .execute();
+        checkUniqueUsername(userAccount.getUsername(), userAccount.getModelId());
+    }
 
-        if (otherUsersWithSameName != null && otherUsersWithSameName > 0) {
+    /** Checks that no other user than the one with the given uuid has the given username
+     * @param username the username to check
+     * @param uuidToExclude the uuid of the user that is allowed to have the username (may be null) */
+    private void checkUniqueUsername(final String username, final String uuidToExclude) {
+        // check same username already exists
+        final long otherUsersWithSameName = this.userRecordMapper
+                .count(c -> c
+                        .where(UserRecordDynamicSqlSupport.username, isEqualTo(username))
+                        .and(UserRecordDynamicSqlSupport.uuid, isNotEqualToWhenPresent(uuidToExclude)));
+
+        if (otherUsersWithSameName > 0) {
             throw new DuplicateEntityException(
                     EntityType.USER,
                     Domain.USER.ATTR_USERNAME,
@@ -566,19 +585,24 @@ public class UserDAOBatis implements UserDAO {
     }
 
     private void checkUniqueMailAddress(final UserAccount userAccount) {
-        if (StringUtils.isBlank(userAccount.getEmail())) {
+        checkUniqueMailAddress(userAccount.getEmail(), userAccount.getModelId());
+    }
+
+    /** Checks that no other user than the one with the given uuid has the given email address
+     * @param email the email address to check, blank addresses are not checked
+     * @param uuidToExclude the uuid of the user that is allowed to have the email address (may be null) */
+    private void checkUniqueMailAddress(final String email, final String uuidToExclude) {
+        if (StringUtils.isBlank(email)) {
             return;
         }
 
         // check same email already exists
-        final Long otherUsersWithSameName = this.userRecordMapper
-                .countByExample()
-                .where(UserRecordDynamicSqlSupport.email, isEqualTo(userAccount.getEmail()))
-                .and(UserRecordDynamicSqlSupport.uuid, isNotEqualToWhenPresent(userAccount.getModelId()))
-                .build()
-                .execute();
+        final long otherUsersWithSameName = this.userRecordMapper
+                .count(c -> c
+                        .where(UserRecordDynamicSqlSupport.email, isEqualTo(email))
+                        .and(UserRecordDynamicSqlSupport.uuid, isNotEqualToWhenPresent(uuidToExclude)));
 
-        if (otherUsersWithSameName != null && otherUsersWithSameName > 0) {
+        if (otherUsersWithSameName > 0) {
             throw new DuplicateEntityException(
                     EntityType.USER,
                     Domain.USER.ATTR_EMAIL,

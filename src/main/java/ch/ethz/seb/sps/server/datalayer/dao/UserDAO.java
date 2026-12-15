@@ -17,7 +17,17 @@ public interface UserDAO extends ActivatableEntityDAO<UserInfo, UserMod> {
 
     Result<Long> getUserIdByUUID(String userUUID);
 
-    Result<ServerUser> byUsername(String adminName);
+    /** Get active user by name.
+     * This only gets active users. If there is a user with the name but not active this will return
+     * a Result with NoResourceFound
+     * @param username the users name to search for active users
+     * @return Result refer to the found user or to an error when happened */
+    Result<ServerUser> byUsername(String username);
+
+    /** Get user by name if one exists whether it is active or not.
+     * @param username the users name to search for active users
+     * @return Result refer to the found user or to an error when happened */
+    Result<ServerUser> existsUserByUsername(String username);
 
     Result<UserInfo> changePassword(String modelId, CharSequence newPassword);
 

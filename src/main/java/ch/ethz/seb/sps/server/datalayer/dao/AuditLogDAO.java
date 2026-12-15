@@ -29,7 +29,7 @@ public interface AuditLogDAO extends EntityDAO<AuditLog, AuditLog> {
 
     /** Create a user activity log entry for a user registration event
      *
-     * @param account the UserAccount
+     * @param userInfo the UserAccount
      * @return Result of the UserAccount or referring to an Error if happened */
     Result<UserAccount> logRegisterAccount(UserInfo userInfo);
 
