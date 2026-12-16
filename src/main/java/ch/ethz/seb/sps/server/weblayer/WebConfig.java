@@ -129,8 +129,8 @@ public class WebConfig implements WebMvcConfigurer {
         
         static final String ERROR_MSG_TEMPLATE = """
                 {
-                  "error": "invalid_token",
-                  "error_description": "Invalid access token: %s"
+                  "error": "authentication_error",
+                  "error_description": "%s"
                 }""";
 
         private static final Logger log = LoggerFactory.getLogger(UnauthorizedRequestHandler.class);
@@ -149,13 +149,9 @@ public class WebConfig implements WebMvcConfigurer {
                     name,
                     request.getRequestURI(),
                     Utils.getClientIpAddress(request));
-            
+
             try {
-                String bearerTokenHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
-                if (bearerTokenHeader != null) {
-                    bearerTokenHeader = bearerTokenHeader.replace("Bearer ", "");
-                }
-                response.getOutputStream().print(String.format(ERROR_MSG_TEMPLATE, bearerTokenHeader));
+                response.getOutputStream().print(String.format(ERROR_MSG_TEMPLATE, authenticationException.getMessage()));
             } catch (Exception e) {
                 log.error("Failed to create proper OAuth error: {}", e.getMessage());
             }
